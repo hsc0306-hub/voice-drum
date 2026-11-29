@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>보이스 드럼</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1c0a0d">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="보이스 드럼">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 무대 조명 아래 드럼 세트, 신나는 오락실 톤
+   IDEA: 위에서 내려다본 드럼 키트 — 패드마다 내 목소리를 심을 수 있다
+   PICTURE: 4x2 드럼헤드·심벌 패드가 첫 화면의 대부분, 리듬 게임 땐 패드 위로 링이 조여 온다
+   COLOUR/TYPE: 옥스블러드 무대 #1c0a0d, 크림 헤드, 토마토 레드 셸, 청록 강조, 황동 심벌 / Black Han Sans + IBM Plex Sans KR
+   LAYOUT: 제목·탭 → 키트 → 모드별 패널(자유 연주 / 리듬 게임 / 녹음) */
+:root{color-scheme:dark;--bg:#1c0a0d;--bg2:#2b1116;--line:#4a2228;--ink:#f6ecdf;--mute:#cdb6a9;--red:#ff4a2e;--teal:#2fd0bf;--head:#f3ead8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(110% 70% at 50% 0%,#43161e 0%,var(--bg) 62%) fixed,var(--bg);color:var(--ink);font:16px/1.55 'IBM Plex Sans KR',system-ui,sans-serif;min-height:100vh;overflow-x:clip}
+.wrap{max-width:760px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) max(4vw,14px,env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(4vw,14px,env(safe-area-inset-left))}
+.install{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;padding:12px 14px;border-radius:16px;background:var(--bg2);border:1px solid var(--teal)}
+.install[hidden]{display:none}.install p{margin:0;font-size:15px;color:var(--ink)}
+html.app{overscroll-behavior:none}html.app body{-webkit-user-select:none;user-select:none}
+header{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px}
+h1{font-family:'Black Han Sans',sans-serif;font-weight:400;font-size:clamp(34px,7vw,50px);line-height:1.05;margin:0}
+h1 small{display:block;font:400 15px/1.4 'IBM Plex Sans KR',sans-serif;color:var(--mute);margin-top:6px}
+.tabs,.seg{display:flex;background:var(--bg2);border:1px solid var(--line);border-radius:999px;padding:4px;gap:4px;flex-wrap:wrap}
+.tabs button,.seg button{flex:1 1 auto;min-height:44px;padding:0 16px;border:0;border-radius:999px;background:transparent;color:var(--mute);font:600 15px 'IBM Plex Sans KR',sans-serif;cursor:pointer;white-space:nowrap}
+.tabs button[aria-selected=true],.seg button[aria-checked=true]{background:var(--ink);color:var(--bg)}
+.seg button:disabled{opacity:.35;cursor:not-allowed}
+button:focus-visible,label.btn:focus-within{outline:3px solid var(--teal);outline-offset:2px}
+
+.kit{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(10px,2.6vw,20px);margin:18px 0;padding:clamp(14px,3.4vw,26px);background:linear-gradient(#2e1218,#1f0b0f);border-radius:28px;border:1px solid var(--line);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 24px 48px rgba(0,0,0,.45)}
+.pad{position:relative;aspect-ratio:1;border:0;border-radius:50%;padding:0;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;font:inherit;color:#3a1a14;display:grid;place-items:center;
+  background:radial-gradient(circle at 50% 35%,#ff7656,#d2301a 62%,#7a1509);box-shadow:0 10px 18px rgba(0,0,0,.5),inset 0 2px 0 rgba(255,255,255,.35);transition:transform .07s,filter .07s}
+.pad::before{content:'';position:absolute;inset:9%;border-radius:50%;background:radial-gradient(circle at 40% 32%,#fffbf2 0 16%,var(--head) 58%,#d8cab0);box-shadow:inset 0 0 0 2px rgba(0,0,0,.08)}
+.pad.chrome{background:radial-gradient(circle at 50% 30%,#ffffff,#b7bcc6 55%,#5d636e)}
+.pad.cym{color:#2a1804;background:repeating-radial-gradient(circle at 50% 50%,#eec064 0 2px,#c48a29 2px 5px);box-shadow:0 10px 18px rgba(0,0,0,.5),inset 0 0 0 2px #8a5c16}
+.pad.cym::before{inset:38%;background:radial-gradient(circle at 40% 35%,#ffe3a0,#b57a1f)}
+.pad>span{position:relative;z-index:1;pointer-events:none}
+.pad .nm{font-weight:600;font-size:clamp(13px,3.3vw,17px);line-height:1.15;text-align:center}
+.pad.cym .nm{background:rgba(255,236,190,.85);padding:1px 8px;border-radius:999px}
+.pad .k{position:absolute;bottom:14%;font-size:13px;opacity:.55}
+.pad .v{position:absolute;top:2%;right:0;background:var(--teal);color:#05302b;font-size:13px;font-weight:600;border-radius:999px;padding:0 8px;display:none;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.pad.has .v{display:block}
+.pad.hit{transform:scale(.92);filter:brightness(1.18)}
+.pad.sel{outline:3px solid var(--teal);outline-offset:5px}
+.ring{position:absolute!important;inset:-4%;border-radius:50%;border:4px solid var(--teal);opacity:0;z-index:2!important;box-shadow:0 0 14px rgba(47,208,191,.6)}
+
+.panel{background:var(--bg2);border:1px solid var(--line);border-radius:22px;padding:clamp(16px,3.4vw,24px)}
+.panel h2{font:400 24px/1.1 'Black Han Sans',sans-serif;margin:0 0 6px}
+.panel p{margin:0 0 14px;color:var(--mute)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 20px;border-radius:999px;border:0;background:var(--red);color:#fff;font:600 16px 'IBM Plex Sans KR',sans-serif;cursor:pointer;white-space:nowrap}
+.btn.ghost{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.btn.live{background:var(--teal);color:#05302b;animation:pulse 1s infinite}
+@keyframes pulse{50%{filter:brightness(1.25)}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+label.bpm{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:15px}
+input[type=range]{accent-color:var(--red);width:160px;height:44px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.stats div{background:var(--bg);border-radius:14px;padding:10px 12px}
+.stats b{display:block;font:400 clamp(24px,6vw,32px)/1.1 'Black Han Sans',sans-serif;font-variant-numeric:tabular-nums}
+.stats span{font-size:13px;color:var(--mute)}
+.judge{min-height:52px;font:400 clamp(28px,7vw,40px)/1.3 'Black Han Sans',sans-serif;color:var(--teal);text-align:center;margin:4px 0 12px}
+.judge.miss{color:var(--red)}.judge.res{font:600 17px/1.5 'IBM Plex Sans KR',sans-serif;color:var(--ink)}
+.judge.pop{animation:pop .25s ease-out}
+@keyframes pop{from{transform:scale(1.35)}}
+.meter{height:10px;background:var(--bg);border-radius:99px;overflow:hidden;margin:14px 0 6px}
+.meter i{display:block;height:100%;width:0;background:var(--teal);transition:width .05s}
+.msg{font-size:15px;color:var(--mute);margin:8px 0 0}.msg.err{color:#ffb4a6}
+.lbl{font-size:14px;color:var(--mute);margin:16px 0 6px}
+.note{font-size:13px;color:var(--mute);margin-top:14px}
+@media(prefers-reduced-motion:reduce){.pad,.meter i{transition:none}.judge.pop,.btn.live{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>보이스 드럼<small>패드를 치고, 내 목소리를 드럼 소리로 바꿔 보세요</small></h1>
+    <div class="tabs" role="tablist">
+      <button role="tab" data-t="free" aria-selected="true">자유 연주</button>
+      <button role="tab" data-t="game" aria-selected="false">리듬 게임</button>
+      <button role="tab" data-t="rec" aria-selected="false">목소리 녹음</button>
+    </div>
+  </header>
+  <div class="install" id="install" hidden>
+    <p id="installTxt">홈 화면에 앱으로 설치하면 전체 화면으로, 인터넷 없이도 칠 수 있어요.</p>
+    <div class="row"><button class="btn" id="installBtn">앱 설치</button><button class="btn ghost" id="installX" aria-label="닫기">닫기</button></div>
+  </div>
+
+  <div class="kit" id="kit"></div>
+
+  <section class="panel" id="p-free">
+    <h2>자유 연주</h2>
+    <p>패드를 손가락으로 두드리세요. 여러 손가락 동시 터치도 돼요. 키보드는 Q W E R / A S D F, 스페이스는 킥.</p>
+    <div class="row">
+      <button class="btn ghost" id="metroBtn">메트로놈 켜기</button>
+      <label class="bpm">빠르기 <input type="range" id="bpm" min="60" max="180" value="100"> <b id="bpmV">100</b></label>
+    </div>
+  </section>
+
+  <section class="panel" id="p-game" hidden>
+    <h2>리듬 게임</h2>
+    <p>청록색 링이 패드 테두리에 딱 닿는 순간 치세요. 4박 카운트 뒤에 시작해요.</p>
+    <div class="stats">
+      <div><b id="sScore">0</b><span>점수</span></div>
+      <div><b id="sCombo">0</b><span>콤보</span></div>
+      <div><b id="sAcc">–</b><span>정확도</span></div>
+    </div>
+    <div class="judge" id="judge" aria-live="polite"></div>
+    <div class="row">
+      <div class="seg" id="lvSeg" role="radiogroup" aria-label="난이도">
+        <button role="radio" data-l="0" aria-checked="true">쉬움</button>
+        <button role="radio" data-l="1" aria-checked="false">보통</button>
+        <button role="radio" data-l="2" aria-checked="false">어려움</button>
+      </div>
+      <button class="btn" id="startBtn">시작</button>
+    </div>
+    <p class="note" id="best"></p>
+  </section>
+
+  <section class="panel" id="p-rec" hidden>
+    <h2><span id="selName">스네어</span> 패드에 목소리 넣기</h2>
+    <p>위 키트에서 패드를 골라 누른 다음 녹음하세요. "둥!", "탁!", "치!" 처럼 짧게 말하면 가장 좋아요. 앞뒤 무음은 자동으로 잘라 줘요.</p>
+    <div class="row">
+      <button class="btn" id="recBtn">녹음 시작</button>
+      <label class="btn ghost">파일·녹음기로 불러오기<input class="sr" type="file" id="file" accept="audio/*" capture></label>
+    </div>
+    <div class="meter"><i id="lvl"></i></div>
+    <div class="row" style="justify-content:space-between"><span class="msg" id="recTime">최대 4초</span></div>
+    <p class="lbl">이 패드를 칠 때 나는 소리</p>
+    <div class="seg" id="modeSeg" role="radiogroup" aria-label="재생 소리">
+      <button role="radio" data-m="base">기본 드럼</button>
+      <button role="radio" data-m="voice">내 목소리</button>
+      <button role="radio" data-m="both">둘 다</button>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn ghost" id="playBtn">들어보기</button>
+      <button class="btn ghost" id="delBtn">녹음 지우기</button>
+    </div>
+    <p class="msg" id="recMsg"></p>
+    <p class="note">녹음은 이 기기의 이 브라우저에만 저장돼요. 녹음이 들어간 패드엔 "음성" 표시가 붙어요.</p>
+  </section>
+</div>
+
+<script>
+{
+const PADS=[
+  {id:'crash',nm:'크래시',key:'q',c:'cym'},{id:'hat',nm:'하이햇',key:'w',c:'cym'},
+  {id:'open',nm:'오픈햇',key:'e',c:'cym'},{id:'clap',nm:'박수',key:'r',c:''},
+  {id:'tom1',nm:'하이탐',key:'a',c:''},{id:'snare',nm:'스네어',key:'s',c:'chrome'},
+  {id:'kick',nm:'킥',key:'d',c:''},{id:'tom2',nm:'로우탐',key:'f',c:''}];
+const $=s=>document.querySelector(s);
+const kit=$('#kit');
+kit.innerHTML=PADS.map((p,i)=>`<button class="pad ${p.c}" data-i="${i}" aria-label="${p.nm}"><span class="ring"></span><span class="v">음성</span><span class="nm">${p.nm}</span><span class="k">${p.key.toUpperCase()}</span></button>`).join('');
+const padEls=[...kit.children], rings=padEls.map(p=>p.querySelector('.ring'));
+const voice=PADS.map(()=>null), raw=PADS.map(()=>null), mode=PADS.map(()=>'voice'), lastSrc=[], flashT=[];
+let ctx=null,master=null,noise=null,tab='free',sel=5,rec=null,db=null;
+
+function init(){
+  if(ctx)return;
+  const AC=window.AudioContext||window.webkitAudioContext; if(!AC)return;
+  ctx=new AC(); master=ctx.createGain(); master.gain.value=.85;
+  const comp=ctx.createDynamicsCompressor(); master.connect(comp); comp.connect(ctx.destination);
+  noise=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);
+  const d=noise.getChannelData(0); for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+}
+function ac(){init(); if(ctx&&ctx.state!=='running')ctx.resume().catch(()=>{});}
+const decode=ab=>new Promise((res,rej)=>{init();ctx.decodeAudioData(ab.slice(0),res,rej)});
+
+function env(g,t,peak,dec){g.gain.setValueAtTime(peak,t);g.gain.exponentialRampToValueAtTime(.001,t+dec);}
+function osc(type,f0,f1,dec,peak,t){const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dec*.6);env(g,t,peak,dec);o.connect(g);g.connect(master);o.start(t);o.stop(t+dec+.05);}
+function nz(ft,freq,dec,peak,t,q=1){const s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();s.buffer=noise;f.type=ft;f.frequency.value=freq;f.Q.value=q;env(g,t,peak,dec);s.connect(f);f.connect(g);g.connect(master);s.start(t);s.stop(t+dec+.05);}
+const SYN={
+  crash:t=>{nz('highpass',4500,1.5,.5,t);nz('bandpass',8500,.6,.3,t,.8)},
+  hat:t=>nz('highpass',7500,.06,.5,t),
+  open:t=>nz('highpass',7000,.45,.38,t),
+  clap:t=>{for(let k=0;k<3;k++)nz('bandpass',1400,.03,.7,t+k*.012,1.2);nz('bandpass',1400,.25,.5,t+.036,1.2)},
+  tom1:t=>osc('sine',270,170,.35,.9,t),
+  snare:t=>{nz('highpass',1200,.2,.7,t);osc('triangle',230,160,.12,.6,t)},
+  kick:t=>{osc('sine',160,45,.45,1.1,t);osc('square',90,40,.02,.12,t)},
+  tom2:t=>osc('sine',165,95,.45,1,t)};
+function click(t,acc,v=1){osc('square',acc?1600:1100,acc?1600:1100,.03,.1*v,t);}
+
+function play(i){
+  ac(); if(!ctx)return; const t=ctx.currentTime, m=voice[i]?mode[i]:'base';
+  if(m!=='voice')SYN[PADS[i].id](t);
+  if(m!=='base'){
+    try{lastSrc[i]&&lastSrc[i].stop(t+.005)}catch(e){}
+    const s=ctx.createBufferSource();s.buffer=voice[i];s.connect(master);s.start(t);lastSrc[i]=s;
+  }
+  const el=padEls[i];el.classList.add('hit');clearTimeout(flashT[i]);flashT[i]=setTimeout(()=>el.classList.remove('hit'),90);
+}
+function hitPad(i){play(i); if(tab==='rec')select(i); if(G.on)judgeHit(i);}
+
+kit.addEventListener('pointerdown',e=>{const p=e.target.closest('.pad');if(!p)return;e.preventDefault();hitPad(+p.dataset.i);});
+kit.addEventListener('click',e=>{const p=e.target.closest('.pad');if(p&&e.detail===0)hitPad(+p.dataset.i);});
+document.addEventListener('keydown',e=>{
+  if(e.repeat||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
+  const k=e.key.toLowerCase(); const i=k===' '?6:PADS.findIndex(p=>p.key===k);
+  if(i>=0){e.preventDefault();hitPad(i);}
+});
+document.addEventListener('pointerdown',ac,true);
+
+/* 탭 */
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>setTab(b.dataset.t));
+function setTab(t){
+  tab=t;
+  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));
+  ['free','game','rec'].forEach(x=>$('#p-'+x).hidden=x!==t);
+  padEls.forEach((p,i)=>p.classList.toggle('sel',t==='rec'&&i===sel));
+  if(t!=='game'&&G.on)stopGame('');
+  if(t!=='free'&&metro.on)toggleMetro();
+}
+
+/* 메트로놈 */
+const metro={on:false,next:0,bpm:100,n:0};
+function toggleMetro(){ac();metro.on=!metro.on;if(metro.on&&ctx){metro.next=ctx.currentTime+.05;metro.n=0;}$('#metroBtn').textContent=metro.on?'메트로놈 끄기':'메트로놈 켜기';}
+$('#metroBtn').onclick=toggleMetro;
+$('#bpm').oninput=e=>{metro.bpm=+e.target.value;$('#bpmV').textContent=metro.bpm;};
+setInterval(()=>{
+  if(!ctx)return; const now=ctx.currentTime;
+  if(metro.on)while(metro.next<now+.12){click(metro.next,metro.n%4===0);metro.next+=60/metro.bpm;metro.n++;}
+  if(G.on)while(G.tick<now+.12&&G.tick<G.last){click(G.tick,G.tn%4===0,G.tn<4?1:.45);G.tick+=G.beat;G.tn++;}
+},25);
+
+/* 리듬 게임 */
+const LV=[{bpm:85,nm:'쉬움'},{bpm:100,nm:'보통'},{bpm:120,nm:'어려움'}];
+const G={on:false,lv:0,notes:[],score:0,combo:0,max:0,pts:0,judged:0,beat:.6,tick:0,tn:0,last:0,end:0,appr:1.2};
+const idx=id=>PADS.findIndex(p=>p.id===id);
+function buildSong(lv,e8,t0){
+  const n=[],bars=8,add=(id,b,e)=>n.push({t:t0+(b*8+e)*e8,i:idx(id),done:false});
+  for(let b=0;b<bars;b++)for(let e=0;e<8;e++){
+    if(b===bars-1&&e>=4&&lv>0){add(e<6?'tom1':'tom2',b,e);continue;}
+    if(e===0||e===4)add('kick',b,e);
+    if(e===2||e===6)add(lv===2&&e===6&&b%4===3?'clap':'snare',b,e);
+    if(lv>0&&e%2===1&&!(lv===2&&e===5&&b%2))add('hat',b,e);
+    if(lv===2&&e===5&&b%2)add('kick',b,e);
+    if(lv>0&&e===0&&b%4===0)add('crash',b,e);
+  }
+  if(lv>0)add('crash',bars,0);
+  return n.sort((a,b)=>a.t-b.t);
+}
+document.querySelectorAll('#lvSeg button').forEach(b=>b.onclick=()=>{if(G.on)return;G.lv=+b.dataset.l;document.querySelectorAll('#lvSeg button').forEach(x=>x.setAttribute('aria-checked',x===b));showBest();});
+$('#startBtn').onclick=()=>G.on?stopGame('멈췄어요'):startGame();
+function startGame(){
+  ac(); if(!ctx)return;
+  const bpm=LV[G.lv].bpm; G.beat=60/bpm; G.appr=G.beat*2;
+  const t0=ctx.currentTime+.15+G.beat*4;
+  G.notes=buildSong(G.lv,G.beat/2,t0);
+  Object.assign(G,{on:true,score:0,combo:0,max:0,pts:0,judged:0,tick:ctx.currentTime+.15,tn:0});
+  G.last=G.notes[G.notes.length-1].t+.01; G.end=G.last+.6;
+  $('#startBtn').textContent='멈추기'; setJudge('준비…'); stats(); requestAnimationFrame(frame);
+}
+function stopGame(txt){G.on=false;rings.forEach(r=>r.style.opacity=0);$('#startBtn').textContent='시작';setJudge(txt);}
+function frame(){
+  if(!G.on)return; const now=ctx.currentTime, next=PADS.map(()=>null);
+  for(const n of G.notes){
+    if(n.done)continue;
+    if(n.t-now<-.15){n.done=true;miss();continue;}
+    if(!next[n.i])next[n.i]=n;
+  }
+  rings.forEach((r,i)=>{const n=next[i];
+    if(n&&n.t-now<G.appr){const k=Math.max(0,(n.t-now)/G.appr);r.style.opacity=(1-k*.7).toFixed(2);r.style.transform=`scale(${(1+k*.75).toFixed(3)})`;}
+    else r.style.opacity=0;});
+  if(now>G.end)finish(); else requestAnimationFrame(frame);
+}
+function judgeHit(i){
+  const now=ctx.currentTime; let best=null;
+  for(const n of G.notes){
+    if(n.t-now>.15)break;
+    if(n.done||n.i!==i)continue;
+    if(Math.abs(n.t-now)<.15&&(!best||Math.abs(n.t-now)<Math.abs(best.t-now)))best=n;
+  }
+  if(!best)return;
+  best.done=true; const d=Math.abs(best.t-now);
+  const [lab,w]=d<.05?['완벽!',1]:d<.1?['좋아',.6]:['아슬아슬',.3];
+  G.combo++; G.max=Math.max(G.max,G.combo); G.judged++; G.pts+=w;
+  G.score+=Math.round(300*w*(1+Math.min(G.combo,50)/25));
+  setJudge(G.combo>4?`${lab} ${G.combo}콤보`:lab); stats();
+}
+function miss(){G.combo=0;G.judged++;setJudge('놓침',true);stats();}
+function stats(){$('#sScore').textContent=G.score.toLocaleString();$('#sCombo').textContent=G.combo;$('#sAcc').textContent=G.judged?Math.round(G.pts/G.judged*100)+'%':'–';}
+function setJudge(t,isMiss,res){const j=$('#judge');j.textContent=t;j.className='judge'+(isMiss?' miss':'')+(res?' res':'');void j.offsetWidth;if(!res&&t)j.classList.add('pop');}
+function bestKey(){return 'vd-best-'+G.lv;}
+function showBest(){let b=0;try{b=+localStorage.getItem(bestKey())||0}catch(e){}$('#best').textContent=b?`${LV[G.lv].nm} 최고 점수 ${b.toLocaleString()}점 · ${LV[G.lv].bpm} BPM`:`${LV[G.lv].nm} · ${LV[G.lv].bpm} BPM · 8마디`;}
+function finish(){
+  const acc=G.judged?Math.round(G.pts/G.judged*100):0; let best=0,rec='';
+  try{best=+localStorage.getItem(bestKey())||0;if(G.score>best){localStorage.setItem(bestKey(),G.score);rec=' · 새 최고 기록!';}}catch(e){}
+  stopGame(''); setJudge(`끝! ${G.score.toLocaleString()}점 · 정확도 ${acc}% · 최대 ${G.max}콤보${rec}`,false,true); showBest();
+}
+showBest();
+
+/* 목소리 녹음 */
+function msg(t,err){const m=$('#recMsg');m.textContent=t;m.className='msg'+(err?' err':'');}
+function select(i){sel=i;$('#selName').textContent=PADS[i].nm;padEls.forEach((p,k)=>p.classList.toggle('sel',tab==='rec'&&k===i));renderRec();}
+function renderRec(){
+  const has=!!voice[sel]; $('#playBtn').disabled=!has&&!raw[sel]; $('#delBtn').disabled=!raw[sel];
+  document.querySelectorAll('#modeSeg button').forEach(b=>{b.setAttribute('aria-checked',(has?mode[sel]:'base')===b.dataset.m);b.disabled=!has;});
+  padEls.forEach((p,i)=>p.classList.toggle('has',!!raw[i]&&mode[i]!=='base'));
+}
+document.querySelectorAll('#modeSeg button').forEach(b=>b.onclick=()=>{if(!voice[sel])return;mode[sel]=b.dataset.m;save(sel);renderRec();play(sel);});
+$('#playBtn').onclick=()=>play(sel);
+$('#delBtn').onclick=()=>{voice[sel]=null;raw[sel]=null;mode[sel]='voice';save(sel);renderRec();msg(`${PADS[sel].nm} 패드를 기본 드럼 소리로 되돌렸어요.`);};
+$('#file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;ac();setVoice(sel,await f.arrayBuffer());};
+
+function trim(b){
+  const ch=b.getChannelData(0),th=.03,sr=b.sampleRate; let s=0,e=ch.length-1;
+  while(s<ch.length&&Math.abs(ch[s])<th)s++;
+  while(e>s&&Math.abs(ch[e])<th*.5)e--;
+  if(e<=s)return null;
+  s=Math.max(0,s-Math.floor(sr*.008)); e=Math.min(ch.length,e+Math.floor(sr*.08), s+sr*4);
+  const out=ctx.createBuffer(b.numberOfChannels,e-s,sr); let pk=0;
+  for(let c=0;c<b.numberOfChannels;c++){const o=out.getChannelData(c);o.set(b.getChannelData(c).subarray(s,e));for(const v of o)pk=Math.max(pk,Math.abs(v));}
+  const g=pk>0?Math.min(6,.95/pk):1, fade=Math.min(out.length,Math.floor(sr*.02));
+  for(let c=0;c<out.numberOfChannels;c++){const o=out.getChannelData(c);for(let k=0;k<o.length;k++){o[k]*=g;const r=o.length-k;if(r<fade)o[k]*=r/fade;}}
+  return out;
+}
+async function setVoice(i,ab){
+  try{const b=trim(await decode(ab));
+    if(!b){msg('소리가 너무 작아요. 마이크에 조금 더 가까이 대고 다시 녹음해 주세요.',true);return;}
+    voice[i]=b;raw[i]=ab;if(mode[i]==='base')mode[i]='voice';save(i);renderRec();
+    msg(`${PADS[i].nm} 패드에 목소리를 넣었어요 (${b.duration.toFixed(2)}초). 패드를 쳐 보세요!`);play(i);
+  }catch(e){msg('이 소리 파일은 읽을 수 없어요. 다른 형식(m4a, mp3, wav)으로 해 주세요.',true);}
+}
+$('#recBtn').onclick=async()=>{
+  ac(); if(rec){rec.stop();return;}
+  let stream;
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false}});}
+  catch(err){msg('마이크를 쓸 수 없어요. 브라우저/휴대폰 설정에서 이 앱의 마이크 권한을 허용하거나, "파일·녹음기로 불러오기"로 음성 파일을 넣어 주세요.',true);return;}
+  let mr; try{mr=new MediaRecorder(stream);}catch(e){stream.getTracks().forEach(t=>t.stop());msg('이 브라우저는 녹음을 지원하지 않아요. 파일로 불러와 주세요.',true);return;}
+  const target=sel,chunks=[],src=ctx.createMediaStreamSource(stream),an=ctx.createAnalyser(); an.fftSize=512; src.connect(an);
+  const buf=new Float32Array(an.fftSize),st=performance.now(); rec=mr;
+  const meter=()=>{if(rec!==mr)return;an.getFloatTimeDomainData(buf);let m=0;for(const v of buf)m=Math.max(m,Math.abs(v));
+    $('#lvl').style.width=Math.min(100,m*140)+'%';const s=(performance.now()-st)/1000;$('#recTime').textContent=`녹음 중 ${s.toFixed(1)}초 / 4초`;
+    if(s>=4)mr.stop();else requestAnimationFrame(meter);};
+  mr.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+  mr.onstop=async()=>{rec=null;stream.getTracks().forEach(t=>t.stop());try{src.disconnect()}catch(e){}
+    $('#recBtn').textContent='녹음 시작';$('#recBtn').classList.remove('live');$('#lvl').style.width='0';$('#recTime').textContent='최대 4초';
+    await setVoice(target,await new Blob(chunks,{type:mr.mimeType||'audio/webm'}).arrayBuffer());};
+  mr.start(); $('#recBtn').textContent='녹음 멈추기'; $('#recBtn').classList.add('live');
+  msg(`${PADS[target].nm} 패드에 넣을 소리를 말하세요. 멈추기를 누르면 저장돼요.`); meter();
+};
+
+/* 저장 (이 브라우저의 IndexedDB) */
+function openDB(){return new Promise(res=>{try{const r=indexedDB.open('voice-drum',1);r.onupgradeneeded=()=>r.result.createObjectStore('pads');r.onsuccess=()=>res(r.result);r.onerror=()=>res(null);}catch(e){res(null)}});}
+function save(i){if(!db)return;try{const s=db.transaction('pads','readwrite').objectStore('pads');raw[i]?s.put({ab:raw[i],mode:mode[i]},i):s.delete(i);}catch(e){}}
+(async()=>{
+  db=await openDB(); if(!db)return;
+  try{const s=db.transaction('pads').objectStore('pads');
+    PADS.forEach((p,i)=>{const r=s.get(i);r.onsuccess=()=>{const v=r.result;if(!v||!v.ab)return;raw[i]=v.ab;mode[i]=v.mode||'voice';renderRec();
+      decode(v.ab).then(b=>{voice[i]=trim(b);renderRec();}).catch(()=>{});};});
+  }catch(e){}
+})();
+select(5);
+
+/* 웹앱 설치 */
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+if(standalone)document.documentElement.classList.add('app');
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+let deferred=null,dismissed=false;
+try{dismissed=localStorage.getItem('vd-install-x')==='1'}catch(e){}
+const box=$('#install');
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;if(!standalone&&!dismissed){$('#installBtn').hidden=false;box.hidden=false;}});
+window.addEventListener('appinstalled',()=>{box.hidden=true;deferred=null;});
+$('#installBtn').onclick=async()=>{if(!deferred)return;deferred.prompt();try{await deferred.userChoice}catch(e){}deferred=null;box.hidden=true;};
+$('#installX').onclick=()=>{box.hidden=true;try{localStorage.setItem('vd-install-x','1')}catch(e){}};
+const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+if(ios&&!standalone&&!dismissed){$('#installTxt').textContent='아이폰: 사파리 아래쪽 공유 버튼 → "홈 화면에 추가"를 누르면 앱으로 설치돼요.';$('#installBtn').hidden=true;box.hidden=false;}
+}
+</script>
+</body>
+</html>

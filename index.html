@@ -79,6 +79,11 @@ input[type=range]{accent-color:var(--red);width:160px;height:44px}
 .msg{font-size:15px;color:var(--mute);margin:8px 0 0}.msg.err{color:#ffb4a6}
 .lbl{font-size:14px;color:var(--mute);margin:16px 0 6px}
 .note{font-size:13px;color:var(--mute);margin-top:14px}
+.reset{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+.reset b{display:block}.reset span{font-size:14px;color:var(--mute)}
+.btn.danger{border-color:#7a2a22;color:#ffb4a6}
+.confirm{margin-top:12px;padding:14px;border-radius:16px;background:var(--bg);border:1.5px solid var(--red)}
+.confirm[hidden]{display:none}.confirm p{color:var(--ink);margin:0 0 10px}
 @media(prefers-reduced-motion:reduce){.pad,.meter i{transition:none}.judge.pop,.btn.live{animation:none}}
 </style>
 </head>
@@ -149,6 +154,14 @@ input[type=range]{accent-color:var(--red);width:160px;height:44px}
     </div>
     <p class="msg" id="recMsg"></p>
     <p class="note">녹음은 이 기기의 이 브라우저에만 저장돼요. 녹음이 들어간 패드엔 "음성" 표시가 붙어요.</p>
+    <div class="reset">
+      <div><b>소리 초기화</b><span>모든 패드의 녹음을 지우고 기본 드럼 소리로 되돌려요.</span></div>
+      <button class="btn ghost danger" id="resetBtn">전체 초기화</button>
+    </div>
+    <div class="confirm" id="confirm" hidden role="alertdialog" aria-labelledby="cfTxt">
+      <p id="cfTxt"></p>
+      <div class="row"><button class="btn" id="cfYes">초기화</button><button class="btn ghost" id="cfNo">취소</button></div>
+    </div>
   </section>
 </div>
 
@@ -164,7 +177,7 @@ const kit=$('#kit');
 kit.innerHTML=PADS.map((p,i)=>`<button class="pad ${p.c}" data-i="${i}" aria-label="${p.nm}"><span class="ring"></span><span class="v">음성</span><span class="nm">${p.nm}</span><span class="k">${p.key.toUpperCase()}</span></button>`).join('');
 const padEls=[...kit.children], rings=padEls.map(p=>p.querySelector('.ring'));
 const voice=PADS.map(()=>null), raw=PADS.map(()=>null), mode=PADS.map(()=>'voice'), lastSrc=[], flashT=[];
-let ctx=null,master=null,noise=null,tab='free',sel=5,rec=null,db=null;
+let ctx=null,master=null,noise=null,tab='free',sel=5,rec=null,db=null,cancelRec=false;
 
 function init(){
   if(ctx)return;
@@ -310,6 +323,19 @@ function renderRec(){
 }
 document.querySelectorAll('#modeSeg button').forEach(b=>b.onclick=()=>{if(!voice[sel])return;mode[sel]=b.dataset.m;save(sel);renderRec();play(sel);});
 $('#playBtn').onclick=()=>play(sel);
+$('#resetBtn').onclick=()=>{
+  const n=raw.filter(Boolean).length;
+  if(!n){msg('지울 녹음이 없어요. 모든 패드가 이미 기본 드럼 소리예요.');return;}
+  $('#cfTxt').textContent=`녹음된 패드 ${n}개의 목소리를 모두 지울까요? 되돌릴 수 없어요.`;
+  $('#confirm').hidden=false;$('#cfNo').focus();
+};
+$('#cfNo').onclick=()=>{$('#confirm').hidden=true;};
+$('#cfYes').onclick=()=>{
+  if(rec){cancelRec=true;try{rec.stop()}catch(e){}}
+  PADS.forEach((p,i)=>{try{lastSrc[i]&&lastSrc[i].stop()}catch(e){}voice[i]=null;raw[i]=null;mode[i]='voice';});
+  try{if(db)db.transaction('pads','readwrite').objectStore('pads').clear();}catch(e){}
+  $('#confirm').hidden=true;renderRec();msg('모든 패드를 기본 드럼 소리로 초기화했어요.');
+};
 $('#delBtn').onclick=()=>{voice[sel]=null;raw[sel]=null;mode[sel]='voice';save(sel);renderRec();msg(`${PADS[sel].nm} 패드를 기본 드럼 소리로 되돌렸어요.`);};
 $('#file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;ac();setVoice(sel,await f.arrayBuffer());};
 
@@ -346,6 +372,7 @@ $('#recBtn').onclick=async()=>{
   mr.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
   mr.onstop=async()=>{rec=null;stream.getTracks().forEach(t=>t.stop());try{src.disconnect()}catch(e){}
     $('#recBtn').textContent='녹음 시작';$('#recBtn').classList.remove('live');$('#lvl').style.width='0';$('#recTime').textContent='최대 4초';
+    if(cancelRec){cancelRec=false;return;}
     await setVoice(target,await new Blob(chunks,{type:mr.mimeType||'audio/webm'}).arrayBuffer());};
   mr.start(); $('#recBtn').textContent='녹음 멈추기'; $('#recBtn').classList.add('live');
   msg(`${PADS[target].nm} 패드에 넣을 소리를 말하세요. 멈추기를 누르면 저장돼요.`); meter();

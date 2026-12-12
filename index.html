@@ -110,6 +110,11 @@ input[type=range]{accent-color:var(--red);width:160px;height:44px}
 @keyframes buzz{20%{transform:translateY(-2px)}40%{transform:translateY(2px)}60%{transform:translateY(-1px)}80%{transform:translateY(1px)}}
 .cname{position:absolute;right:12px;bottom:12px;z-index:2;min-width:56px;text-align:center;padding:2px 12px;border-radius:14px;background:rgba(28,10,13,.85);font:400 28px/1.2 'Black Han Sans',sans-serif;color:#fff3dc}
 @media(max-width:600px){.gtr{grid-template-columns:minmax(0,1fr)}.chords{grid-template-columns:repeat(4,minmax(0,1fr))}.chord{min-height:52px;font-size:21px}}
+.mkgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:0 12px}
+.fld select{width:100%;min-height:44px;margin-top:4px;font:16px 'IBM Plex Sans KR',sans-serif;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:0 10px}
+#mGame{margin-bottom:16px}
+.maker{margin-bottom:16px;border-color:var(--teal)}
+@media(max-width:520px){.mkgrid{grid-template-columns:minmax(0,1fr)}}
 .inst button{padding:0 12px}
 .mq{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 10px;margin-top:18px}
 .mq button{flex:none;scroll-snap-align:start;min-height:44px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg2);color:var(--ink);font:600 15px 'IBM Plex Sans KR',sans-serif;display:flex;align-items:center;gap:8px;cursor:pointer}
@@ -151,7 +156,7 @@ input[type=range]{accent-color:var(--red);width:160px;height:44px}
 <body>
 <div class="wrap">
   <header>
-    <h1>보이스 드럼<small>드럼·피아노·기타를 치고, 소리 따라하기로 대결해 보세요</small></h1>
+    <h1>보이스 드럼<small>드럼·피아노·기타 연주와 목소리 따라하기 대결</small></h1>
     <div class="tabs inst" id="instTabs" role="tablist" aria-label="악기">
       <button role="tab" data-inst="drum" aria-selected="true">드럼</button>
       <button role="tab" data-inst="piano" aria-selected="false">피아노</button>
@@ -286,51 +291,56 @@ input[type=range]{accent-color:var(--red);width:160px;height:44px}
 
   <div id="i-mimic" hidden>
     <div class="mq" id="mqList" role="list" aria-label="문제 고르기"></div>
-    <div class="stage" id="mStage">
-      <div class="char" id="mChar"></div>
-      <div class="bubble"><b id="mName"></b><span id="mLine"></span></div>
-      <div class="wavebox"><canvas id="mWave"></canvas></div>
-      <div class="row"><button class="btn" id="mPlay">원본 듣기</button><button class="btn ghost danger" id="mDelQ" hidden>이 문제 지우기</button></div>
+    <section class="panel maker" id="mMake" hidden>
+      <h2 id="mkTitle">문제를 내 주세요</h2>
+      <p>출제자가 유행어·성대모사·웃긴 소리를 자기 목소리로 녹음해요. 나머지 사람들이 차례로 듣고 따라해서 싱크로율로 대결해요. 최대 5초.</p>
+      <div class="mkgrid">
+        <label class="fld">출제자 <select id="mkBy"></select></label>
+        <label class="fld">대사 (선택, 화면에 보여요) <input id="mkLine" maxlength="24" placeholder="예: 조용히 해!"></label>
+      </div>
+      <button class="btn big" id="mkRec">녹음 시작</button>
+      <div class="meter"><i id="mkLvl"></i></div>
+      <div class="row"><button class="btn ghost" id="mkTry">다시 들어보기</button><label class="btn ghost">파일로 불러오기<input class="sr" type="file" id="mkFile" accept="audio/*" capture></label></div>
+      <p class="msg" id="mkMsg" aria-live="polite"></p>
+      <div class="row" style="margin-top:14px"><button class="btn" id="mkSave">이 소리로 문제 내기</button><button class="btn ghost" id="mkCancel">취소</button></div>
+    </section>
+    <div id="mGame" hidden>
+      <div class="stage" id="mStage">
+        <div class="char" id="mChar"></div>
+        <div class="bubble"><b id="mName"></b><span id="mLine"></span></div>
+        <div class="wavebox"><canvas id="mWave"></canvas></div>
+        <div class="row"><button class="btn" id="mPlay">원본 듣기</button><button class="btn ghost danger" id="mDelQ">이 문제 지우기</button></div>
+      </div>
+      <section class="panel">
+        <div class="turnhd"><span>지금 차례</span><b id="mWho"></b><span id="mRound"></span></div>
+        <button class="btn big" id="mRec">듣고 따라하기</button>
+        <div class="meter"><i id="mLvl"></i></div>
+        <div class="row between"><label class="chk"><input type="checkbox" id="mAuto" checked> 녹음 전에 원본 한 번 들려주기</label><label class="btn ghost">파일로 불러오기<input class="sr" type="file" id="mFile" accept="audio/*" capture></label></div>
+        <p class="msg" id="mMsg" aria-live="polite"></p>
+        <div id="mRes" hidden>
+          <div class="pct" id="mPct"></div>
+          <p class="verdict" id="mVerdict"></p>
+          <div class="cmpbox"><canvas id="mCmp"></canvas></div>
+          <p class="legend"><i style="background:#2fd0bf"></i>원본 <i style="background:#ff4a2e"></i>내 소리 (소리 크기 흐름)</p>
+          <div class="bars" id="mBars"></div>
+          <div class="row">
+            <button class="btn ghost" id="mMine">내 소리 듣기</button>
+            <button class="btn ghost" id="mRetry">다시 하기</button>
+            <button class="btn" id="mNext"></button>
+          </div>
+        </div>
+        <div id="mRank" hidden>
+          <h2>이번 라운드 순위</h2>
+          <ol class="rank" id="mRankList"></ol>
+          <button class="btn" id="mNextQ">다음 문제 →</button>
+        </div>
+      </section>
     </div>
     <section class="panel">
-      <div class="turnhd"><span>지금 차례</span><b id="mWho"></b><span id="mRound"></span></div>
-      <button class="btn big" id="mRec">듣고 따라하기</button>
-      <div class="meter"><i id="mLvl"></i></div>
-      <div class="row between"><label class="chk"><input type="checkbox" id="mAuto" checked> 녹음 전에 원본 한 번 들려주기</label><label class="btn ghost">파일로 불러오기<input class="sr" type="file" id="mFile" accept="audio/*" capture></label></div>
-      <p class="msg" id="mMsg" aria-live="polite"></p>
-      <div id="mRes" hidden>
-        <div class="pct" id="mPct"></div>
-        <p class="verdict" id="mVerdict"></p>
-        <div class="cmpbox"><canvas id="mCmp"></canvas></div>
-        <p class="legend"><i style="background:#2fd0bf"></i>원본 <i style="background:#ff4a2e"></i>내 소리 (소리 크기 흐름)</p>
-        <div class="bars" id="mBars"></div>
-        <div class="row">
-          <button class="btn ghost" id="mMine">내 소리 듣기</button>
-          <button class="btn ghost" id="mRetry">다시 하기</button>
-          <button class="btn" id="mNext"></button>
-        </div>
-      </div>
-      <div id="mRank" hidden>
-        <h2>이번 라운드 순위</h2>
-        <ol class="rank" id="mRankList"></ol>
-        <button class="btn" id="mNextQ">다음 문제 →</button>
-      </div>
-    </section>
-    <section class="panel">
       <h2>대결하는 사람</h2>
-      <p>한 기기로 돌아가며 따라해요. 이름을 눌러 바꿀 수 있어요. 최대 6명.</p>
+      <p>한 기기로 돌아가며 해요. 출제자는 라운드마다 바뀌어요. 이름을 눌러 바꿀 수 있고, 최대 6명까지 돼요.</p>
       <div id="mPlayers"></div>
       <div class="row" style="margin-top:12px"><button class="btn ghost" id="mAddP">+ 사람 추가</button><button class="btn ghost danger" id="mResetScore">누적 점수 초기화</button></div>
-    </section>
-    <section class="panel" id="mMake" hidden>
-      <h2>문제 만들기</h2>
-      <p>좋아하는 캐릭터의 유행어를 성대모사로 녹음하거나 소리 파일을 불러오세요. 최대 5초.</p>
-      <label class="fld">누구 흉내? <input id="mkName" maxlength="14" placeholder="예: 우리 반 선생님"></label>
-      <label class="fld">대사 (선택) <input id="mkLine" maxlength="24" placeholder="예: 조용히 해!"></label>
-      <div class="row"><button class="btn" id="mkRec">녹음</button><label class="btn ghost">파일로 불러오기<input class="sr" type="file" id="mkFile" accept="audio/*" capture></label><button class="btn ghost" id="mkTry">들어보기</button></div>
-      <div class="meter"><i id="mkLvl"></i></div>
-      <p class="msg" id="mkMsg"></p>
-      <div class="row" style="margin-top:12px"><button class="btn" id="mkSave">문제 저장</button><button class="btn ghost" id="mkCancel">취소</button></div>
     </section>
   </div>
 </div>
@@ -570,7 +580,7 @@ function setInst(v){
   allOff();
   if(v==='piano')buildKeys();
   if(v==='guitar')layStrings();
-  if(v==='mimic'&&!M.buf.has(cur().id))loadQ(M.sel);
+  if(v==='mimic')enterMimic();
 }
 const freq=m=>440*Math.pow(2,(m-69)/12);
 function say(el,t,err){el.textContent=t;el.className='msg'+(err?' err':'');}
@@ -777,54 +787,8 @@ body.addEventListener('pointermove',e=>{
 })();
 renderP();
 
-/* ===== 따라하기 게임 ===== */
-const FORM={a:[800,1200,2800],i:[300,2300,3000],u:[320,800,2300],o:[480,850,2800],e:[450,2000,2600],eo:[600,1000,2600]};
-const MPRE=[
-  {id:'chick',nm:'꼬마 병아리',line:'삐약삐약!',col:'#ffd23f',ear:'tuft',syl:[
-    {v:'i',d:.09,f:[1100,1250],c:'p',g:.02},{v:'a',d:.15,f:[1250,950],g:.12},{v:'i',d:.09,f:[1100,1250],c:'p',g:.02},{v:'a',d:.2,f:[1300,900]}]},
-  {id:'robot',nm:'로봇 삐뽀',line:'삐-빕-뽀!',col:'#8fb3c9',ear:'ant',wave:'square',syl:[
-    {v:'i',d:.24,f:[440,440],c:'p',g:.08},{v:'i',d:.12,f:[440,440],c:'p',g:.1},{v:'o',d:.32,f:[330,330],c:'p'}]},
-  {id:'ghost',nm:'수줍은 유령',line:'우우우~',col:'#d9d2ff',ear:'none',vibR:4.5,syl:[
-    {v:'u',d:.5,f:[200,265]},{v:'u',d:.5,f:[265,190]},{v:'u',d:.75,f:[235,160],vib:.05}]},
-  {id:'hero',nm:'꼬마 히어로',line:'야-호!',col:'#ff6b4a',ear:'mask',syl:[
-    {v:'a',d:.34,f:[210,270],g:.08},{v:'o',d:.45,f:[290,370],c:'h'}]},
-  {id:'princess',nm:'새침 공주',line:'오호호호~',col:'#ff9fc8',ear:'crown',syl:[
-    {v:'o',d:.18,f:[520,500],g:.04},{v:'o',d:.14,f:[560,520],c:'h',g:.04},{v:'o',d:.14,f:[500,470],c:'h',g:.04},{v:'o',d:.42,f:[460,380],c:'h',vib:.03}]},
-  {id:'dino',nm:'아기 공룡',line:'크아앙!',col:'#6fd08c',ear:'spike',vibR:26,syl:[
-    {v:'eo',d:.09,f:[150,150],c:'k',a:.6},{v:'a',d:.55,f:[140,175],vib:.07}]},
-  {id:'cat',nm:'궁금한 고양이',line:'냐아앙?',col:'#f2a65a',ear:'cat',syl:[
-    {v:'a',d:.26,f:[420,380]},{v:'a',d:.48,f:[380,640],vib:.02}]},
-  {id:'bear',nm:'졸린 곰',line:'하아아암…',col:'#b07a4f',ear:'bear',vibR:5,syl:[
-    {v:'a',d:.22,f:[180,205],c:'h',a:.7},{v:'a',d:1.1,f:[205,130],vib:.02},{v:'u',d:.28,f:[130,118],a:.6}]}];
-const M={list:[],sel:0,buf:new Map(),feat:new Map(),players:['플레이어 1','플레이어 2'],totals:[0,0],turn:0,round:[],last:null,res:null,done:false,mk:null};
-try{const s=JSON.parse(localStorage.getItem('vd-players')||'null');if(Array.isArray(s)&&s.length)M.players=s.slice(0,6).map(String);}catch(e){}
-M.totals=M.players.map(()=>0);
+/* ===== 따라하기 게임: 출제자가 자기 목소리로 문제를 내고, 다른 사람이 따라한다 ===== */
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-
-async function renderPreset(q){
-  const sr=22050,tot=q.syl.reduce((s,x)=>s+x.d+(x.g||0),0)+.35,oc=new OfflineAudioContext(1,Math.ceil(sr*tot),sr);
-  const src=oc.createOscillator(),amp=oc.createGain(),lfo=oc.createOscillator(),lg=oc.createGain();
-  src.type=q.wave||'sawtooth';amp.gain.value=0;lfo.frequency.value=q.vibR||5.5;lg.gain.value=0;lfo.connect(lg);lg.connect(src.frequency);
-  const out=oc.createGain();out.connect(oc.destination);
-  const fs=[1,.55,.3].map(v=>{const f=oc.createBiquadFilter(),g=oc.createGain();f.type='bandpass';f.Q.value=6;g.gain.value=v*4;amp.connect(f);f.connect(g);g.connect(out);return f;});
-  src.connect(amp);
-  const nb=oc.createBuffer(1,sr,sr),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
-  let t=.05;
-  for(const s of q.syl){
-    const F=FORM[s.v],a=s.a||1;
-    src.frequency.setValueAtTime(s.f[0],t);src.frequency.linearRampToValueAtTime(s.f[1],t+s.d);
-    lg.gain.setValueAtTime((s.vib||0)*s.f[0],t);
-    fs.forEach((f,i)=>f.frequency.setValueAtTime(F[i],t));
-    amp.gain.setValueAtTime(0,t);amp.gain.linearRampToValueAtTime(a,t+.015);amp.gain.setValueAtTime(a,t+s.d-.03);amp.gain.linearRampToValueAtTime(0,t+s.d);
-    if(s.c){const n=oc.createBufferSource(),bf=oc.createBiquadFilter(),ng=oc.createGain();n.buffer=nb;bf.type='bandpass';
-      bf.frequency.value={p:1500,k:2500,h:1300}[s.c]||2000;bf.Q.value=s.c==='h'?.7:1.5;
-      const L=s.c==='h'?.07:.03;ng.gain.setValueAtTime(0,t-.01);ng.gain.linearRampToValueAtTime(.5,t);ng.gain.linearRampToValueAtTime(0,t+L);
-      n.connect(bf);bf.connect(ng);ng.connect(out);n.start(Math.max(0,t-.01));n.stop(t+L+.02);}
-    t+=s.d+(s.g||0);
-  }
-  src.start(0);lfo.start(0);src.stop(t+.1);lfo.stop(t+.1);
-  return oc.startRendering();
-}
 
 /* --- 소리 분석: 스펙트럼(발음·음색), 음높이, 강약, 길이 --- */
 function fft(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]];}}
@@ -881,97 +845,121 @@ function compare(A,B){
 }
 const CAL=[.5,.95];
 
-/* --- 캐릭터 얼굴 --- */
-function face(q){
-  const c=q.col||'#2fd0bf',ear={
-    cat:`<path d="M22 40 30 8 52 30Z M98 40 90 8 68 30Z" fill="${c}"/>`,
-    bear:`<circle cx="28" cy="28" r="15" fill="${c}"/><circle cx="92" cy="28" r="15" fill="${c}"/><circle cx="28" cy="28" r="7" fill="#0003"/><circle cx="92" cy="28" r="7" fill="#0003"/>`,
-    ant:`<path d="M60 22V6" stroke="#46525c" stroke-width="4"/><circle cx="60" cy="6" r="6" fill="#ff4a2e"/>`,
-    crown:`<path d="M38 26 42 6 52 18 60 2 68 18 78 6 82 26Z" fill="#f2c14e" stroke="#a87a1a" stroke-width="2"/>`,
-    spike:`<path d="M36 22 44 4 52 20 60 0 68 20 76 4 84 22Z" fill="#3d9a5c"/>`,
-    tuft:`<path d="M56 18c-6-10 2-16 4-8 2-10 12-6 4 6" fill="${c}" stroke="#d1a21b" stroke-width="2"/>`,
-    mask:'',none:''}[q.ear||'none'];
-  const mask=q.ear==='mask'?`<rect x="24" y="48" width="72" height="20" rx="10" fill="#1c0a0d"/>`:'';
-  const beak=q.id==='chick'?`<path d="M52 78 60 90 68 78Z" fill="#ff8c1a"/>`:`<ellipse cx="60" cy="84" rx="9" ry="7" fill="#5a1c16"/>`;
-  return `<svg viewBox="0 0 120 120" role="img" aria-label="${esc(q.nm)}"><ellipse cx="60" cy="112" rx="34" ry="5" fill="#0005"/>${ear}
-  <circle cx="60" cy="64" r="42" fill="${c}"/><ellipse cx="46" cy="44" rx="14" ry="8" fill="#fff4"/>${mask}
-  <circle cx="45" cy="58" r="6" fill="${q.ear==='mask'?'#fff':'#1c0a0d'}"/><circle cx="75" cy="58" r="6" fill="${q.ear==='mask'?'#fff':'#1c0a0d'}"/>
-  <circle cx="34" cy="74" r="6" fill="#ff6b6b55"/><circle cx="86" cy="74" r="6" fill="#ff6b6b55"/>${beak}</svg>`;
+/* --- 출제자 아바타 --- */
+function avatar(q){
+  const c=q.col||'#2fd0bf',ch=esc((q.by||q.nm||'?').trim().charAt(0)||'?');
+  return `<svg viewBox="0 0 120 120" role="img" aria-label="${esc(q.by||q.nm)}"><ellipse cx="60" cy="112" rx="34" ry="5" fill="#0005"/>
+  <circle cx="60" cy="58" r="44" fill="${c}"/><ellipse cx="44" cy="36" rx="16" ry="9" fill="#fff4"/>
+  <text x="60" y="74" text-anchor="middle" font-family="Black Han Sans,sans-serif" font-size="46" fill="#1c0a0d">${ch}</text>
+  <g transform="translate(84 80)"><circle r="17" fill="#1c0a0d"/><rect x="-5" y="-11" width="10" height="15" rx="5" fill="#fff3dc"/><path d="M-8 0a8 8 0 0 0 16 0M0 8v4" stroke="#fff3dc" stroke-width="2.5" fill="none"/></g></svg>`;
 }
 
-/* --- 화면 --- */
-const mMsg=(t,err)=>say($('#mMsg'),t,err);
+/* --- 상태 --- */
+const M={list:[],sel:0,buf:new Map(),feat:new Map(),players:['플레이어 1','플레이어 2'],totals:[0,0],order:[],turn:0,round:[],last:null,res:null,done:false,mk:null,setter:-1,nextBy:0};
+try{const s=JSON.parse(localStorage.getItem('vd-players')||'null');if(Array.isArray(s)&&s.length)M.players=s.slice(0,6).map(String);}catch(e){}
+M.totals=M.players.map(()=>0);
+const mMsg=(t,err)=>say($('#mMsg'),t,err), kMsg=(t,err)=>say($('#mkMsg'),t,err);
+const cur=()=>M.list[M.sel];
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
 function drawWave(cv,buf,col){
   const W=cv.clientWidth,H=cv.clientHeight;if(!W)return;const r=devicePixelRatio||1;cv.width=W*r;cv.height=H*r;const g=cv.getContext('2d');g.scale(r,r);g.clearRect(0,0,W,H);
   if(!buf)return;const d=buf.getChannelData(0),st=d.length/W;g.fillStyle=col;
   for(let x=0;x<W;x+=2){let mx=0;for(let i=Math.floor(x*st);i<Math.floor((x+2)*st);i++)mx=Math.max(mx,Math.abs(d[i]||0));const h=Math.max(1,mx*H*.9);g.fillRect(x,(H-h)/2,1.4,h);}
 }
 function drawCmp(){
-  const cv=$('#mCmp'),A=M.feat.get(cur().id),B=M.res&&M.res.f;const W=cv.clientWidth,H=cv.clientHeight;if(!W||!A||!B)return;
+  const cv=$('#mCmp'),A=cur()&&M.feat.get(cur().id),B=M.res&&M.res.f;const W=cv.clientWidth,H=cv.clientHeight;if(!W||!A||!B)return;
   const r=devicePixelRatio||1;cv.width=W*r;cv.height=H*r;const g=cv.getContext('2d');g.scale(r,r);g.clearRect(0,0,W,H);
   [[A,'#2fd0bf'],[B,'#ff4a2e']].forEach(([F,c])=>{g.beginPath();F.f.forEach((f,i)=>{const x=i/(F.f.length-1)*W,y=H-4-f.e*(H-8);i?g.lineTo(x,y):g.moveTo(x,y);});g.strokeStyle=c;g.lineWidth=2.5;g.stroke();});
 }
-const cur=()=>M.list[M.sel];
+
+/* --- 화면 전환: 출제 / 게임 --- */
+function showMaker(by){
+  M.mk=null; if(by!=null)M.nextBy=by;
+  $('#mkBy').innerHTML=M.players.map((p,i)=>`<option value="${i}"${i===M.nextBy%M.players.length?' selected':''}>${esc(p)}</option>`).join('');
+  $('#mkLine').value='';$('#mkSave').disabled=true;$('#mkTry').disabled=true;kMsg('');
+  $('#mkCancel').hidden=!M.list.length;
+  $('#mkTitle').textContent=`${M.players[M.nextBy%M.players.length]}님, 문제를 내 주세요`;
+  $('#mMake').hidden=false;$('#mGame').hidden=true;renderList();
+}
+function showGame(){$('#mMake').hidden=true;$('#mGame').hidden=false;renderList();requestAnimationFrame(()=>{drawWave($('#mWave'),M.buf.get(cur().id),'#fff3dc');drawCmp();});}
+$('#mkBy').onchange=e=>{M.nextBy=+e.target.value;$('#mkTitle').textContent=`${M.players[M.nextBy]}님, 문제를 내 주세요`;};
+
 function renderList(){
-  $('#mqList').innerHTML=M.list.map((q,i)=>`<button class="${i===M.sel?'on':''}" data-q="${i}" style="--c:${q.col}"><i></i>${esc(q.nm)}</button>`).join('')+`<button class="add" id="mqAdd">+ 문제 만들기</button>`;
+  const making=!$('#mMake').hidden;
+  $('#mqList').innerHTML=M.list.map((q,i)=>`<button class="${!making&&i===M.sel?'on':''}" data-q="${i}" style="--c:${q.col}"><i></i>${esc(q.nm)}${q.line?' · '+esc(q.line):''}</button>`).join('')
+    +`<button class="add${making?' on':''}" id="mqAdd">+ 새 문제 내기</button>`;
 }
 async function loadQ(i){
-  init(); M.sel=i; const q=cur(); renderList();
-  $('#mStage').style.setProperty('--c',q.col);$('#mChar').innerHTML=face(q);$('#mName').textContent=q.nm;$('#mLine').textContent=q.line||'(직접 녹음한 문제)';
-  $('#mDelQ').hidden=!q.custom; resetRound();
+  init(); if(!M.list.length){showMaker(M.nextBy);return;}
+  M.sel=Math.min(i,M.list.length-1); const q=cur();
+  $('#mStage').style.setProperty('--c',q.col);$('#mChar').innerHTML=avatar(q);
+  $('#mName').textContent=q.by?`${q.by}님의 문제`:q.nm;$('#mLine').textContent=q.line||'이 목소리를 따라해 보세요!';
   if(!M.buf.has(q.id)){
-    try{const b=q.custom?trim(await decode(q.ab)):trim(await renderPreset(q));M.buf.set(q.id,b);M.feat.set(q.id,feats(b));}
-    catch(e){mMsg('이 문제의 소리를 불러오지 못했어요.',true);return;}
+    try{const b=trim(await decode(q.ab));if(!b)throw 0;M.buf.set(q.id,b);M.feat.set(q.id,feats(b));}
+    catch(e){mMsg('이 문제의 소리를 불러오지 못했어요.',true);}
   }
-  drawWave($('#mWave'),M.buf.get(q.id),'#fff3dc');
+  resetRound(); showGame();
 }
-function playTarget(){ac();const b=M.buf.get(cur().id);if(!b)return 0;const s=ctx.createBufferSource();s.buffer=b;s.connect(master);s.start();return b.duration;}
+function playTarget(){ac();const b=cur()&&M.buf.get(cur().id);if(!b)return 0;const s=ctx.createBufferSource();s.buffer=b;s.connect(master);s.start();return b.duration;}
 function playMine(){ac();if(!M.last)return;const s=ctx.createBufferSource();s.buffer=M.last;s.connect(master);s.start();}
-function resetRound(){M.turn=0;M.round=M.players.map(()=>null);M.res=null;M.last=null;M.done=false;renderTurn();renderPlayers();}
+
+/* --- 라운드 --- */
+function resetRound(){
+  const q=cur(); M.setter=q?M.players.indexOf(q.by):-1;
+  M.order=M.players.map((p,i)=>i).filter(i=>M.players.length<2||i!==M.setter);
+  M.turn=0;M.round=M.players.map(()=>null);M.res=null;M.last=null;M.done=false;renderTurn();renderPlayers();
+}
+const who=()=>M.order[M.turn];
 function renderTurn(){
-  $('#mWho').textContent=M.done?'라운드 끝!':M.players[M.turn];
-  $('#mRound').textContent=M.done?'':`${M.turn+1} / ${M.players.length}번째`;
+  $('#mWho').textContent=M.done?'라운드 끝!':M.players[who()];
+  $('#mRound').textContent=M.done?'':`${M.turn+1} / ${M.order.length}번째`+(M.setter>=0&&M.players.length>1?` · 출제 ${M.players[M.setter]}`:'');
   $('#mRec').disabled=M.done; $('#mRes').hidden=!M.res;
-  $('#mNext').textContent=M.turn<M.players.length-1?`다음 사람: ${M.players[M.turn+1]} →`:'결과 보기 →';
+  $('#mNext').textContent=M.turn<M.order.length-1?`다음 사람: ${M.players[M.order[M.turn+1]]} →`:'결과 보기 →';
   if(M.res){const r=M.res;$('#mPct').textContent=r.pct+'%';
     $('#mVerdict').textContent=r.pct>=90?'완전 똑같아요!':r.pct>=75?'싱크로 대박!':r.pct>=55?'꽤 비슷해요':r.pct>=40?'조금만 더!':'다른 소리 같아요';
     $('#mBars').innerHTML=[['발음·음색',r.spec],['음높이',r.pitch],['강약·리듬',r.energy],['길이',r.dur]].map(([k,v])=>`<div><span>${k}</span><b class="bar"><i style="width:${v}%"></i></b><span>${v}%</span></div>`).join('');
     requestAnimationFrame(drawCmp);}
   $('#mRank').hidden=!M.done;
-  if(M.done){const order=M.players.map((p,i)=>({p,s:M.round[i]??0})).sort((a,b)=>b.s-a.s);
-    $('#mRankList').innerHTML=order.map((o,k)=>`<li class="${k===0?'first':''}"><span><b>${k+1}위</b> ${esc(o.p)}</span><b>${o.s}%</b></li>`).join('');}
+  if(M.done){
+    const order=M.order.map(i=>({p:M.players[i],s:M.round[i]??0})).sort((a,b)=>b.s-a.s);
+    $('#mRankList').innerHTML=order.map((o,k)=>`<li class="${k===0?'first':''}"><span><b>${k+1}위</b> ${esc(o.p)}</span><b>${o.s}%</b></li>`).join('');
+    const nb=M.players.length>1?((M.setter>=0?M.setter:M.nextBy)+1)%M.players.length:0;
+    $('#mNextQ').textContent=M.players.length>1?`다음 출제: ${M.players[nb]} →`:'새 문제 내기 →';$('#mNextQ').dataset.by=nb;
+  }
 }
 function renderPlayers(){
-  $('#mPlayers').innerHTML=M.players.map((p,i)=>`<div class="pl${!M.done&&i===M.turn?' now':''}"><span class="no">${i+1}</span><input value="${esc(p)}" data-p="${i}" maxlength="12" aria-label="${i+1}번 이름"><span class="sc">${M.round[i]!=null?M.round[i]+'%':'–'}<small>누적 ${M.totals[i]}</small></span><button class="btn ghost x" data-x="${i}" aria-label="${esc(p)} 빼기"${M.players.length<2?' disabled':''}>빼기</button></div>`).join('');
+  $('#mPlayers').innerHTML=M.players.map((p,i)=>{const isSet=i===M.setter&&M.players.length>1&&!$('#mGame').hidden;
+    return `<div class="pl${!M.done&&!$('#mGame').hidden&&i===who()?' now':''}"><span class="no">${i+1}</span><input value="${esc(p)}" data-p="${i}" maxlength="12" aria-label="${i+1}번 이름"><span class="sc">${isSet?'출제':M.round[i]!=null?M.round[i]+'%':'–'}<small>누적 ${M.totals[i]}</small></span><button class="btn ghost x" data-x="${i}" aria-label="${esc(p)} 빼기"${M.players.length<2?' disabled':''}>빼기</button></div>`;}).join('');
   $('#mAddP').disabled=M.players.length>=6;
 }
+function playersChanged(){savePlayers();if($('#mMake').hidden)resetRound();else{showMaker(Math.min(M.nextBy,M.players.length-1));renderPlayers();}}
 function savePlayers(){try{localStorage.setItem('vd-players',JSON.stringify(M.players))}catch(e){}}
-$('#mPlayers').addEventListener('change',e=>{const i=e.target.dataset.p;if(i==null)return;M.players[+i]=e.target.value.trim()||`플레이어 ${+i+1}`;savePlayers();renderTurn();renderPlayers();});
-$('#mPlayers').addEventListener('click',e=>{const i=e.target.dataset.x;if(i==null||M.players.length<2)return;M.players.splice(+i,1);M.totals.splice(+i,1);savePlayers();resetRound();});
-$('#mAddP').onclick=()=>{if(M.players.length>=6)return;M.players.push(`플레이어 ${M.players.length+1}`);M.totals.push(0);savePlayers();resetRound();};
-$('#mResetScore').onclick=()=>{M.totals=M.players.map(()=>0);resetRound();mMsg('누적 점수를 0으로 되돌렸어요.');};
-$('#mqList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='mqAdd'){openMaker();return;}loadQ(+b.dataset.q);});
+$('#mPlayers').addEventListener('change',e=>{const i=e.target.dataset.p;if(i==null)return;const old=M.players[+i],nw=e.target.value.trim()||`플레이어 ${+i+1}`;M.players[+i]=nw;
+  M.list.forEach(q=>{if(q.by===old){q.by=nw;q.nm=`${nw}의 문제`;}});saveCustom();if(cur()&&!$('#mGame').hidden){$('#mName').textContent=cur().by?`${cur().by}님의 문제`:cur().nm;}playersChanged();});
+$('#mPlayers').addEventListener('click',e=>{const i=e.target.dataset.x;if(i==null||M.players.length<2)return;M.players.splice(+i,1);M.totals.splice(+i,1);if(M.nextBy>=M.players.length)M.nextBy=0;playersChanged();});
+$('#mAddP').onclick=()=>{if(M.players.length>=6)return;M.players.push(`플레이어 ${M.players.length+1}`);M.totals.push(0);playersChanged();};
+$('#mResetScore').onclick=()=>{M.totals=M.players.map(()=>0);renderPlayers();if(!$('#mGame').hidden)resetRound();mMsg('누적 점수를 0으로 되돌렸어요.');};
+$('#mqList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='mqAdd'){showMaker(M.nextBy);renderPlayers();return;}loadQ(+b.dataset.q);});
 $('#mPlay').onclick=playTarget;$('#mMine').onclick=playMine;
-$('#mRetry').onclick=()=>{M.res=null;M.last=null;M.round[M.turn]=null;renderTurn();renderPlayers();$('#mRec').focus();};
+$('#mRetry').onclick=()=>{M.res=null;M.last=null;M.round[who()]=null;renderTurn();renderPlayers();$('#mRec').focus();};
 $('#mNext').onclick=()=>{
-  if(M.round[M.turn]==null)return; M.res=null;M.last=null;
-  if(M.turn<M.players.length-1)M.turn++;
-  else{M.done=true;M.round.forEach((s,i)=>M.totals[i]+=s||0);}
+  if(M.round[who()]==null)return; M.res=null;M.last=null;
+  if(M.turn<M.order.length-1)M.turn++; else{M.done=true;M.order.forEach(i=>M.totals[i]+=M.round[i]||0);}
   renderTurn();renderPlayers();mMsg('');
 };
-$('#mNextQ').onclick=()=>loadQ((M.sel+1)%M.list.length);
-const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+$('#mNextQ').onclick=()=>{showMaker(+$('#mNextQ').dataset.by||0);renderPlayers();$('#mMake').scrollIntoView({behavior:'smooth',block:'start'});};
 async function onAttempt(ab){
   try{const b=trim(await decode(ab));
     if(!b){mMsg('소리가 거의 안 들렸어요. 조금 더 크게 다시 해 볼까요?',true);return;}
     mMsg('분석 중…');await sleep(30);
     const f=feats(b),r=compare(M.feat.get(cur().id),f);r.f=f;
-    M.last=b;M.res=r;M.round[M.turn]=r.pct;mMsg('');renderTurn();renderPlayers();
+    M.last=b;M.res=r;M.round[who()]=r.pct;mMsg('');renderTurn();renderPlayers();
   }catch(e){mMsg('녹음을 읽지 못했어요. 다시 해 주세요.',true);}
 }
 $('#mRec').onclick=async()=>{
   if(rec){rec.stop();return;}
-  const t=M.buf.get(cur().id);if(!t)return;
+  const t=cur()&&M.buf.get(cur().id);if(!t)return;
   const max=Math.min(10000,Math.round((t.duration*2+1.5)*1000));
   if($('#mAuto').checked){$('#mRec').disabled=true;mMsg('잘 들어 보세요…');const d=playTarget();await sleep(d*1000+350);
     click(ctx.currentTime,true,1.5);await sleep(150);$('#mRec').disabled=false;}
@@ -979,30 +967,36 @@ $('#mRec').onclick=async()=>{
 };
 $('#mFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;ac();onAttempt(await f.arrayBuffer());};
 
-/* --- 문제 만들기 --- */
-function openMaker(){M.mk=null;$('#mkName').value='';$('#mkLine').value='';$('#mkSave').disabled=true;$('#mkTry').disabled=true;say($('#mkMsg'),'');$('#mMake').hidden=false;$('#mMake').scrollIntoView({behavior:'smooth',block:'start'});$('#mkName').focus();}
-$('#mkCancel').onclick=()=>{$('#mMake').hidden=true;};
-async function mkSet(ab){try{const b=trim(await decode(ab));if(!b){say($('#mkMsg'),'소리가 너무 작아요. 다시 녹음해 주세요.',true);return;}
-  M.mk={ab,b};$('#mkSave').disabled=false;$('#mkTry').disabled=false;say($('#mkMsg'),`녹음 완료 (${b.duration.toFixed(1)}초). 들어보고 저장하세요.`);}catch(e){say($('#mkMsg'),'이 소리 파일은 읽을 수 없어요.',true);}}
-$('#mkRec').onclick=()=>recordClip($('#mkRec'),$('#mkLvl'),mkSet,(t,err)=>say($('#mkMsg'),t,err),5000);
+/* --- 출제: 내 목소리 녹음 --- */
+async function mkSet(ab){try{const b=trim(await decode(ab));if(!b){kMsg('소리가 너무 작아요. 마이크 가까이에서 다시 녹음해 주세요.',true);return;}
+  M.mk={ab,b};$('#mkSave').disabled=false;$('#mkTry').disabled=false;kMsg(`녹음 완료 (${b.duration.toFixed(1)}초). 들어보고 마음에 들면 문제로 내세요.`);
+  ac();const s=ctx.createBufferSource();s.buffer=b;s.connect(master);s.start();}catch(e){kMsg('이 소리 파일은 읽을 수 없어요.',true);}}
+$('#mkRec').onclick=()=>recordClip($('#mkRec'),$('#mkLvl'),mkSet,kMsg,5000);
 $('#mkFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;ac();mkSet(await f.arrayBuffer());};
 $('#mkTry').onclick=()=>{if(!M.mk)return;ac();const s=ctx.createBufferSource();s.buffer=M.mk.b;s.connect(master);s.start();};
+$('#mkCancel').onclick=()=>{if(M.list.length){showGame();renderPlayers();}};
 const CCOL=['#2fd0bf','#ffb347','#a78bfa','#f472b6','#60a5fa','#facc15'];
 $('#mkSave').onclick=()=>{
-  if(!M.mk)return;const nm=$('#mkName').value.trim()||'내 문제',q={id:'c'+Date.now(),custom:true,nm,line:$('#mkLine').value.trim(),ab:M.mk.ab,col:CCOL[M.list.filter(x=>x.custom).length%CCOL.length],ear:'none'};
-  M.list.push(q);M.buf.set(q.id,M.mk.b);M.feat.set(q.id,feats(M.mk.b));saveCustom();$('#mMake').hidden=true;loadQ(M.list.length-1);mMsg(`"${nm}" 문제를 만들었어요. 이제 다 같이 따라해 보세요!`);
+  if(!M.mk)return;const bi=+$('#mkBy').value||0,by=M.players[bi]||'나';
+  const q={id:'c'+Date.now(),custom:true,by,nm:`${by}의 문제`,line:$('#mkLine').value.trim(),ab:M.mk.ab,col:CCOL[bi%CCOL.length]};
+  M.list.push(q);M.buf.set(q.id,M.mk.b);M.feat.set(q.id,feats(M.mk.b));M.nextBy=(bi+1)%M.players.length;M.mk=null;saveCustom();
+  loadQ(M.list.length-1).then(()=>mMsg(M.players.length>1?`${by}님의 문제예요. 이제 다른 사람이 차례로 따라해 보세요!`:'문제를 만들었어요. 직접 따라해 보세요!'));
 };
-$('#mDelQ').onclick=()=>{const q=cur();if(!q.custom)return;M.list.splice(M.sel,1);M.buf.delete(q.id);M.feat.delete(q.id);saveCustom();loadQ(0);mMsg(`"${q.nm}" 문제를 지웠어요.`);};
-function saveCustom(){if(!db)return;try{db.transaction('pads','readwrite').objectStore('pads').put(M.list.filter(q=>q.custom).map(q=>({id:q.id,nm:q.nm,line:q.line,ab:q.ab,col:q.col})),'mimic');}catch(e){}}
-new ResizeObserver(()=>{if(inst!=='mimic')return;drawWave($('#mWave'),M.buf.get(cur()&&cur().id),'#fff3dc');drawCmp();}).observe($('#mStage'));
-M.list=MPRE.slice();
-(async()=>{
-  for(let n=0;n<40&&!db;n++)await sleep(50);
-  if(db)try{const r=db.transaction('pads').objectStore('pads').get('mimic');
-    await new Promise(res=>{r.onsuccess=()=>{(r.result||[]).forEach(q=>{if(q&&q.ab)M.list.push({...q,custom:true,ear:'none'});});res();};r.onerror=res;});}catch(e){}
-  renderList();
-})();
-renderList();renderPlayers();
+$('#mDelQ').onclick=()=>{const q=cur();if(!q)return;M.list.splice(M.sel,1);M.buf.delete(q.id);M.feat.delete(q.id);saveCustom();
+  if(M.list.length){loadQ(Math.max(0,M.sel-1));mMsg('문제를 지웠어요.');}else{showMaker(M.nextBy);renderPlayers();kMsg('문제를 지웠어요. 새 문제를 내 주세요.');}};
+function saveCustom(){if(!db)return;try{db.transaction('pads','readwrite').objectStore('pads').put(M.list.map(q=>({id:q.id,by:q.by,nm:q.nm,line:q.line,ab:q.ab,col:q.col})),'mimic');}catch(e){}}
+new ResizeObserver(()=>{if(inst!=='mimic'||$('#mGame').hidden||!cur())return;drawWave($('#mWave'),M.buf.get(cur().id),'#fff3dc');drawCmp();}).observe($('#mStage'));
+let mimicReady=false;
+async function enterMimic(){
+  if(!mimicReady){mimicReady=true;
+    for(let n=0;n<40&&!db;n++)await sleep(50);
+    if(db)try{const r=db.transaction('pads').objectStore('pads').get('mimic');
+      await new Promise(res=>{r.onsuccess=()=>{(r.result||[]).forEach(q=>{if(q&&q.ab)M.list.push({...q,custom:true});});res();};r.onerror=res;});}catch(e){}
+    if(M.list.length)await loadQ(M.list.length-1);else showMaker(0);
+    renderPlayers();
+  }
+}
+renderPlayers();
 
 /* 웹앱 설치 */
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;

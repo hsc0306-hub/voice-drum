@@ -1,5 +1,5 @@
 // 보이스 드럼 서비스 워커: 앱 파일을 저장해 두고 오프라인에서도 열리게 한다
-const CACHE = 'voice-drum-v4';
+const CACHE = 'voice-drum-v5';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

@@ -115,6 +115,18 @@ input[type=range]{accent-color:var(--red);width:160px;height:44px}
 #mGame{margin-bottom:16px}
 .maker{margin-bottom:16px;border-color:var(--teal)}
 @media(max-width:520px){.mkgrid{grid-template-columns:minmax(0,1fr)}}
+.pstage{position:relative;height:clamp(260px,62vw,380px);margin:18px 0;border-radius:28px;background:linear-gradient(#2e1218,#140508);border:1px solid var(--line);overflow:hidden;box-shadow:0 24px 48px rgba(0,0,0,.45)}
+.pstage canvas{position:absolute;inset:0;width:100%;height:100%}
+.pnow{position:absolute;right:14px;top:10px;text-align:right;pointer-events:none;background:rgba(20,5,8,.75);border-radius:16px;padding:6px 12px}
+.pnow b{display:block;font:400 clamp(34px,9vw,50px)/1.05 'Black Han Sans',sans-serif}.pnow span{font-size:13px;color:var(--mute)}
+.panel .ptarget{font-size:18px;font-weight:600;color:var(--ink);margin:0 0 12px}
+.mkgrid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
+.lives{color:var(--red);letter-spacing:1px}.pl.out input{text-decoration:line-through;opacity:.55}.pl.out .lives{color:var(--mute)}
+.ptend{display:grid;justify-items:center;gap:6px;margin-top:14px;padding:18px;border-radius:18px;background:linear-gradient(135deg,#e8b44e,#a8741c);color:#1c0a0d;text-align:center}
+.ptend b{font:400 clamp(28px,7vw,40px)/1.1 'Black Han Sans',sans-serif}.ptend .btn{margin-top:6px;background:#1c0a0d}
+.hist{list-style:none;padding:0;margin:0;max-height:260px;overflow:auto}.hist li{display:grid;grid-template-columns:minmax(0,1fr) auto 3em;gap:10px;padding:8px 2px;border-bottom:1px solid var(--line);font-size:15px}
+.hist li span:last-child{text-align:right}.hist li.ok span:last-child{color:var(--teal)}.hist li.no span:last-child{color:#ffb4a6}.hist li.empty{display:block;color:var(--mute)}
+@media(max-width:420px){.mkgrid2{grid-template-columns:minmax(0,1fr)}}
 .inst button{padding:0 12px}
 .mq{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 10px;margin-top:18px}
 .mq button{flex:none;scroll-snap-align:start;min-height:44px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg2);color:var(--ink);font:600 15px 'IBM Plex Sans KR',sans-serif;display:flex;align-items:center;gap:8px;cursor:pointer}
@@ -156,12 +168,13 @@ input[type=range]{accent-color:var(--red);width:160px;height:44px}
 <body>
 <div class="wrap">
   <header>
-    <h1>보이스 드럼<small>드럼·피아노·기타 연주와 목소리 따라하기 대결</small></h1>
+    <h1>보이스 드럼<small>드럼·피아노·기타 연주, 목소리 따라하기·음높이 대결</small></h1>
     <div class="tabs inst" id="instTabs" role="tablist" aria-label="악기">
       <button role="tab" data-inst="drum" aria-selected="true">드럼</button>
       <button role="tab" data-inst="piano" aria-selected="false">피아노</button>
       <button role="tab" data-inst="guitar" aria-selected="false">기타</button>
       <button role="tab" data-inst="mimic" aria-selected="false">따라하기</button>
+      <button role="tab" data-inst="pitch" aria-selected="false">음높이</button>
     </div>
   </header>
   <div class="install" id="install" hidden>
@@ -341,6 +354,36 @@ input[type=range]{accent-color:var(--red);width:160px;height:44px}
       <p>한 기기로 돌아가며 해요. 출제자는 라운드마다 바뀌어요. 이름을 눌러 바꿀 수 있고, 최대 6명까지 돼요.</p>
       <div id="mPlayers"></div>
       <div class="row" style="margin-top:12px"><button class="btn ghost" id="mAddP">+ 사람 추가</button><button class="btn ghost danger" id="mResetScore">누적 점수 초기화</button></div>
+    </section>
+  </div>
+  <div id="i-pitch" hidden>
+    <div class="pstage" id="ptStage"><canvas id="ptCv" aria-label="음높이 사다리"></canvas><div class="pnow"><b id="ptNote">–</b><span id="ptHz">부르기를 누르세요</span></div></div>
+    <section class="panel">
+      <div class="turnhd"><span>지금 차례</span><b id="ptWho"></b><span id="ptInfo"></span></div>
+      <p class="ptarget" id="ptTarget"></p>
+      <button class="btn big" id="ptSing">부르기</button>
+      <div class="meter"><i id="ptProg"></i></div>
+      <div class="row"><button class="btn ghost" id="ptHear">기준음 듣기</button><button class="btn ghost danger" id="ptRestart">처음부터</button></div>
+      <p class="msg" id="ptMsg" aria-live="polite"></p>
+      <div id="ptEnd" class="ptend" hidden><b id="ptWin"></b><span id="ptWinSub"></span><button class="btn" id="ptAgain">한 판 더</button></div>
+    </section>
+    <section class="panel">
+      <h2>규칙</h2>
+      <p>한 사람이 한 음을 길게 내면, 다음 사람은 그보다 높게(내려가기는 낮게) 내야 해요. 못 하면 목숨이 줄고, 끝까지 남은 사람이 이겨요.</p>
+      <p class="lbl">대결 방식</p>
+      <div class="seg" id="ptMode" role="radiogroup" aria-label="대결 방식"><button role="radio" data-v="up" aria-checked="true">올라가기 ↑</button><button role="radio" data-v="down" aria-checked="false">내려가기 ↓</button></div>
+      <div class="mkgrid2">
+        <div><p class="lbl">최소 차이</p><div class="seg" id="ptGap" role="radiogroup" aria-label="최소 차이"><button role="radio" data-v="0.8" aria-checked="true">반음</button><button role="radio" data-v="1.8" aria-checked="false">온음</button></div></div>
+        <div><p class="lbl">목숨</p><div class="seg" id="ptLives" role="radiogroup" aria-label="목숨"><button role="radio" data-v="1" aria-checked="true">1</button><button role="radio" data-v="2" aria-checked="false">2</button><button role="radio" data-v="3" aria-checked="false">3</button></div></div>
+      </div>
+      <p class="note" id="ptBest"></p>
+    </section>
+    <section class="panel">
+      <h2>참가자</h2>
+      <div id="ptPlayers"></div>
+      <div class="row" style="margin-top:12px"><button class="btn ghost" id="ptAdd">+ 사람 추가</button></div>
+      <p class="lbl">기록</p>
+      <ol class="hist" id="ptHist"></ol>
     </section>
   </div>
 </div>
@@ -575,12 +618,14 @@ document.querySelectorAll('#instTabs button').forEach(b=>b.onclick=()=>setInst(b
 function setInst(v){
   inst=v; ac();
   document.querySelectorAll('#instTabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.inst===v));
-  ['drum','piano','guitar','mimic'].forEach(x=>$('#i-'+x).hidden=x!==v);
+  ['drum','piano','guitar','mimic','pitch'].forEach(x=>$('#i-'+x).hidden=x!==v);
+  if(v!=='pitch'&&PT.singing)PT.stop=true;
   if(v!=='drum'){if(G.on)stopGame('');if(metro.on)toggleMetro();}
   allOff();
   if(v==='piano')buildKeys();
   if(v==='guitar')layStrings();
   if(v==='mimic')enterMimic();
+  if(v==='pitch')enterPitch();
 }
 const freq=m=>440*Math.pow(2,(m-69)/12);
 function say(el,t,err){el.textContent=t;el.className='msg'+(err?' err':'');}
@@ -997,6 +1042,121 @@ async function enterMimic(){
   }
 }
 renderPlayers();
+
+/* ===== 음높이 대결 ===== */
+const PT={mode:'up',gap:.8,lives:1,lv:[],turn:0,target:null,hist:[],over:false,live:null,singing:false,stop:false,trail:[]};
+const NK=['도','도#','레','레#','미','파','파#','솔','솔#','라','라#','시'];
+const nName=m=>{const r=Math.round(m);return NK[(r%12+12)%12]+(Math.floor(r/12)-1);};
+const m2hz=m=>Math.round(440*2**((m-69)/12));
+const ptMsg=(t,err)=>say($('#ptMsg'),t,err);
+const gapName=()=>PT.gap<1?'반음':'온음';
+function bestKeyP(){return 'vd-pitch-best-'+PT.mode;}
+function getBest(){try{return JSON.parse(localStorage.getItem(bestKeyP())||'null')}catch(e){return null}}
+function ptNew(){PT.lv=M.players.map(()=>PT.lives);PT.turn=0;PT.target=null;PT.hist=[];PT.over=false;PT.live=null;PT.trail=[];ptMsg('');ptRender();}
+const aliveIdx=()=>M.players.map((p,i)=>i).filter(i=>PT.lv[i]>0);
+function ptNextTurn(){const n=M.players.length;for(let k=1;k<=n;k++){const i=(PT.turn+k)%n;if(PT.lv[i]>0){PT.turn=i;return;}}}
+function tone(m,dur=1.1){ac();if(!ctx)return;const t=ctx.currentTime,g=ctx.createGain();g.connect(master);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.35,t+.02);g.gain.setValueAtTime(.35,t+dur-.15);g.gain.linearRampToValueAtTime(0,t+dur);
+  [['triangle',1,1],['sine',2,.25]].forEach(([ty,h,v])=>{const o=ctx.createOscillator(),og=ctx.createGain();o.type=ty;o.frequency.value=m2hz(m)*h;og.gain.value=v;o.connect(og);og.connect(g);o.start(t);o.stop(t+dur+.05);});}
+
+function ptRender(){
+  const n=M.players.length,al=aliveIdx(),up=PT.mode==='up';
+  document.querySelectorAll('#ptMode button').forEach(b=>b.setAttribute('aria-checked',b.dataset.v===PT.mode));
+  document.querySelectorAll('#ptGap button').forEach(b=>b.setAttribute('aria-checked',+b.dataset.v===PT.gap));
+  document.querySelectorAll('#ptLives button').forEach(b=>b.setAttribute('aria-checked',+b.dataset.v===PT.lives));
+  $('#ptWho').textContent=PT.over?'게임 끝!':M.players[PT.turn];
+  $('#ptInfo').textContent=PT.over?'':`목숨 ${'♥\uFE0E'.repeat(PT.lv[PT.turn])}${n>1?` · 남은 사람 ${al.length}명`:` · ${PT.hist.filter(h=>h.ok).length}단계`}`;
+  $('#ptTarget').textContent=PT.over?'':PT.target==null?`첫 음! 아무 음이나 '아~' 하고 길게 내세요. 다음 사람은 이보다 ${up?'높게':'낮게'} 해야 해요.`
+    :`${nName(PT.target)} (${m2hz(PT.target)}Hz)보다 ${gapName()} 이상 ${up?'높게!':'낮게!'}`;
+  $('#ptSing').disabled=PT.over; $('#ptHear').disabled=PT.target==null||PT.over; $('#ptEnd').hidden=!PT.over;
+  $('#ptPlayers').innerHTML=M.players.map((p,i)=>{const ok=PT.hist.filter(h=>h.who===i&&h.ok);
+    return `<div class="pl${PT.lv[i]>0?'':' out'}${!PT.over&&i===PT.turn?' now':''}"><span class="no">${i+1}</span><input value="${esc(p)}" data-p="${i}" maxlength="12" aria-label="${i+1}번 이름"><span class="sc"><span class="lives">${PT.lv[i]>0?'♥\uFE0E'.repeat(PT.lv[i]):'탈락'}</span><small>${ok.length?nName(ok[ok.length-1].m):'–'}</small></span><button class="btn ghost x" data-x="${i}" aria-label="${esc(p)} 빼기"${n<2?' disabled':''}>빼기</button></div>`;}).join('');
+  $('#ptAdd').disabled=n>=6;
+  $('#ptHist').innerHTML=PT.hist.slice().reverse().map(h=>`<li class="${h.ok?'ok':'no'}"><span>${esc(M.players[h.who]||'')}</span><b>${nName(h.m)} · ${m2hz(h.m)}Hz</b><span>${h.ok?'성공':'실패'}</span></li>`).join('')||'<li class="empty">아직 기록이 없어요</li>';
+  const b=getBest();$('#ptBest').textContent=b?`${up?'올라가기':'내려가기'} 최고 기록: ${nName(b.m)} (${m2hz(b.m)}Hz) · ${b.who}`:`${up?'올라가기':'내려가기'} 최고 기록이 아직 없어요`;
+  ptDraw();
+}
+function ptDraw(){
+  const cv=$('#ptCv'),W=cv.clientWidth,H=cv.clientHeight;if(!W||!H)return;const r=devicePixelRatio||1;cv.width=W*r;cv.height=H*r;const g=cv.getContext('2d');g.scale(r,r);g.clearRect(0,0,W,H);
+  const notes=PT.hist.map(h=>h.m).concat(PT.target!=null?[PT.target]:[]).concat(PT.trail.slice(-60));
+  let lo=notes.length?Math.min(...notes)-5:52,hi=notes.length?Math.max(...notes)+5:72;
+  if(hi-lo<20){const c=(hi+lo)/2;lo=c-10;hi=c+10;} lo=Math.max(28,Math.floor(lo));hi=Math.min(100,Math.ceil(hi));
+  const L=W<420?40:52,top=14,bot=H-14,Y=m=>bot-(m-lo)/(hi-lo)*(bot-top);
+  const up=PT.mode==='up';
+  if(PT.target!=null){const yt=Y(PT.target+(up?PT.gap:-PT.gap));g.fillStyle='rgba(47,208,191,.14)';up?g.fillRect(L,top,W-L,yt-top):g.fillRect(L,yt,W-L,bot-yt);
+    g.strokeStyle='#2fd0bf';g.setLineDash([6,5]);g.lineWidth=2;g.beginPath();g.moveTo(L,yt);g.lineTo(W,yt);g.stroke();g.setLineDash([]);}
+  g.font='13px "IBM Plex Sans KR",sans-serif';g.textBaseline='middle';
+  for(let m=Math.ceil(lo);m<=hi;m++){const y=Y(m),isC=m%12===0,show=isC||(hi-lo<=26&&[4,7].includes(m%12));
+    g.strokeStyle=isC?'rgba(246,236,223,.22)':'rgba(246,236,223,.06)';g.lineWidth=1;g.beginPath();g.moveTo(L,y);g.lineTo(W,y);g.stroke();
+    if(show){g.fillStyle=isC?'#f6ecdf':'#cdb6a9';g.fillText(nName(m),6,y);}}
+  const steps=PT.hist.length,xs=i=>L+18+(i+.5)*Math.min(64,(W-L-90)/Math.max(1,steps));
+  PT.hist.forEach((h,i)=>{const x=xs(i),y=Y(h.m);g.fillStyle=h.ok?'#2fd0bf':'#ff4a2e';g.beginPath();g.arc(x,y,h.ok?8:6,0,7);g.fill();
+    if(steps<=8){g.fillStyle='#f6ecdf';g.textAlign='center';g.fillText(`${h.who+1}번`,x,y+(up?18:-18));g.textAlign='left';}});
+  if(PT.trail.length>1){const n=PT.trail.length,x0=W-70;g.strokeStyle='#ff4a2e';g.lineWidth=3;g.beginPath();
+    PT.trail.forEach((m,i)=>{const x=x0-(n-1-i)*1.5,y=Y(m);i?g.lineTo(x,y):g.moveTo(x,y);});g.stroke();}
+  if(PT.live!=null){const y=Y(PT.live);g.fillStyle='#ff4a2e';g.beginPath();g.arc(W-70,y,10,0,7);g.fill();}
+}
+new ResizeObserver(()=>{if(inst==='pitch')ptDraw();}).observe($('#ptStage'));
+
+async function ptSing(){
+  if(PT.singing){PT.stop=true;return;}
+  if(PT.over)return; ac();
+  let stream;
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});}
+  catch(e){ptMsg('마이크를 쓸 수 없어요. 브라우저/휴대폰 설정에서 마이크 권한을 허용해 주세요.',true);return;}
+  const src=ctx.createMediaStreamSource(stream),an=ctx.createAnalyser();an.fftSize=2048;src.connect(an);
+  const buf=new Float32Array(2048),ds=Math.max(1,Math.round(ctx.sampleRate/12000)),sr2=ctx.sampleRate/ds,y=new Float32Array(Math.floor(2048/ds));
+  const minL=Math.floor(sr2/1100),maxL=Math.ceil(sr2/65),Wn=y.length-maxL-2,rr=new Float32Array(maxL+2);
+  const got=[],t0=performance.now(),DUR=2600,btn=$('#ptSing');
+  PT.singing=true;PT.stop=false;PT.trail=[];btn.textContent='멈추기';btn.classList.add('live');ptMsg("'아~' 하고 한 음을 길게!");
+  await new Promise(res=>{const loop=()=>{
+    const el=performance.now()-t0;an.getFloatTimeDomainData(buf);for(let i=0;i<y.length;i++)y[i]=buf[i*ds];
+    let e=0;for(let i=0;i<Wn;i++)e+=y[i]*y[i];let p=null;
+    if(Math.sqrt(e/Wn)>.012){let best=0;
+      for(let L=minL;L<=maxL+1;L++){let s=0,e2=0;for(let i=0;i<Wn;i++){s+=y[i]*y[i+L];e2+=y[i+L]*y[i+L];}rr[L]=s/Math.sqrt(e*e2+1e-12);if(L<=maxL&&rr[L]>best)best=rr[L];}
+      if(best>.8){for(let L=minL+1;L<=maxL;L++)if(rr[L]>=.9*best&&rr[L]>=rr[L-1]&&rr[L]>=rr[L+1]){
+        const a=rr[L-1],b=rr[L],c=rr[L+1],d=(a-c)/(2*(a-2*b+c)||1),Lp=L+(Math.abs(d)<1?d:0);p=12*Math.log2(sr2/Lp/440)+69;break;}}}
+    PT.live=p;if(p!=null){got.push(p);PT.trail.push(p);}
+    $('#ptNote').textContent=p!=null?nName(p):'…';$('#ptHz').textContent=p!=null?m2hz(p)+'Hz':'소리를 내 주세요';
+    $('#ptProg').style.width=Math.min(100,el/DUR*100)+'%';ptDraw();
+    if(el>DUR||PT.stop)res();else requestAnimationFrame(loop);};loop();});
+  stream.getTracks().forEach(t=>t.stop());try{src.disconnect()}catch(e){}
+  PT.singing=false;PT.live=null;btn.textContent='부르기';btn.classList.remove('live');$('#ptProg').style.width='0';
+  ptJudge(got);
+}
+function ptJudge(got){
+  if(got.length<12){ptMsg("음을 찾지 못했어요. 조용한 곳에서 '아~' 하고 한 음을 길게 내 주세요. (기회는 그대로예요)",true);ptRender();return;}
+  const s=got.slice(Math.floor(got.length*.25)).sort((a,b)=>a-b),m=s[s.length>>1],who=PT.turn,up=PT.mode==='up';
+  $('#ptNote').textContent=nName(m);$('#ptHz').textContent=m2hz(m)+'Hz';
+  const ok=PT.target==null||(up?m>=PT.target+PT.gap:m<=PT.target-PT.gap);
+  PT.hist.push({who,m,ok});PT.trail=[];
+  const n=M.players.length,name=M.players[who];
+  if(ok){
+    const prev=PT.target;PT.target=m;
+    const b=getBest();if(prev!=null&&(!b||(up?m>b.m:m<b.m)))try{localStorage.setItem(bestKeyP(),JSON.stringify({m,who:name}))}catch(e){}
+    ptMsg(prev==null?`${name}님 출발 음: ${nName(m)} (${m2hz(m)}Hz)`:`성공! ${nName(m)} (${m2hz(m)}Hz) — ${(Math.abs(m-prev)).toFixed(1)}반음 ${up?'올렸어요':'내렸어요'}`);
+    ptNextTurn();
+  }else{
+    PT.lv[who]--;
+    ptMsg(`아쉬워요! ${nName(m)} (${m2hz(m)}Hz)를 냈어요. ${nName(PT.target)}보다 ${gapName()} 이상 ${up?'높아야':'낮아야'} 해요.${PT.lv[who]?` 목숨 ${PT.lv[who]}개 남았어요.`:' 탈락!'}`,true);
+    const al=aliveIdx();
+    if(n>1&&al.length<=1){PT.over=true;$('#ptWin').textContent=al.length?`${M.players[al[0]]}님 우승!`:'모두 탈락!';
+      $('#ptWinSub').textContent=PT.target!=null?`마지막 성공 음: ${nName(PT.target)} (${m2hz(PT.target)}Hz)`:'';}
+    else if(n===1&&!PT.lv[0]){PT.over=true;const k=PT.hist.filter(h=>h.ok).length;$('#ptWin').textContent=`${k}단계 성공!`;
+      $('#ptWinSub').textContent=PT.target!=null?`가장 ${up?'높은':'낮은'} 음: ${nName(PT.target)} (${m2hz(PT.target)}Hz)`:'';}
+    else ptNextTurn();
+  }
+  ptRender();
+}
+$('#ptSing').onclick=ptSing;
+$('#ptHear').onclick=()=>{if(PT.target!=null)tone(PT.target);};
+$('#ptAgain').onclick=ptNew;$('#ptRestart').onclick=ptNew;
+const ptSeg=(id,f)=>document.querySelectorAll(id+' button').forEach(b=>b.onclick=()=>{if(PT.singing)return;f(b.dataset.v);ptNew();});
+ptSeg('#ptMode',v=>PT.mode=v);ptSeg('#ptGap',v=>PT.gap=+v);ptSeg('#ptLives',v=>PT.lives=+v);
+$('#ptPlayers').addEventListener('change',e=>{const i=e.target.dataset.p;if(i==null)return;M.players[+i]=e.target.value.trim()||`플레이어 ${+i+1}`;savePlayers();renderPlayers();ptRender();});
+$('#ptPlayers').addEventListener('click',e=>{const i=e.target.dataset.x;if(i==null||M.players.length<2||PT.singing)return;M.players.splice(+i,1);M.totals.splice(+i,1);savePlayers();renderPlayers();ptNew();});
+$('#ptAdd').onclick=()=>{if(M.players.length>=6||PT.singing)return;M.players.push(`플레이어 ${M.players.length+1}`);M.totals.push(0);savePlayers();renderPlayers();ptNew();};
+function enterPitch(){if(PT.lv.length!==M.players.length)ptNew();else ptRender();}
 
 /* 웹앱 설치 */
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;

@@ -127,7 +127,19 @@ input[type=range]{accent-color:var(--red);width:160px;height:44px}
 .hist{list-style:none;padding:0;margin:0;max-height:260px;overflow:auto}.hist li{display:grid;grid-template-columns:minmax(0,1fr) auto 3em;gap:10px;padding:8px 2px;border-bottom:1px solid var(--line);font-size:15px}
 .hist li span:last-child{text-align:right}.hist li.ok span:last-child{color:var(--teal)}.hist li.no span:last-child{color:#ffb4a6}.hist li.empty{display:block;color:var(--mute)}
 @media(max-width:420px){.mkgrid2{grid-template-columns:minmax(0,1fr)}}
+.tape{position:relative;margin:18px 0;padding:16px clamp(16px,4vw,28px);border-radius:26px;background:linear-gradient(#3b3532,#1c1918);border:1px solid #5a514b;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 24px 48px rgba(0,0,0,.45)}
+.tlabel{display:block;text-align:center;background:var(--head);color:#2a1410;border-radius:10px;font:400 clamp(18px,4.6vw,22px)/1.3 'Black Han Sans',sans-serif;padding:6px 10px;border-bottom:6px solid var(--red)}
+.reels{display:flex;justify-content:center;gap:clamp(48px,20vw,150px);margin:14px 0 10px}
+.reels i{width:clamp(64px,19vw,96px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#1c1918 0 17%,transparent 18%),repeating-conic-gradient(#f3ead8 0 14deg,#7d7166 14deg 60deg);border:7px solid #0e0c0b;box-shadow:0 0 0 3px #4a423c}
+.tape.spin .reels i{animation:reel .9s linear infinite reverse}
+@keyframes reel{to{transform:rotate(360deg)}}
+.tape .wavebox{height:56px}
+.panel .answer{font:400 clamp(30px,8vw,46px)/1.15 'Black Han Sans',sans-serif;color:var(--ink);text-align:center;margin:6px 0 12px;overflow-wrap:anywhere}
+.rank li small{display:block;font-size:13px;opacity:.8}
+@media(prefers-reduced-motion:reduce){.tape.spin .reels i{animation:none}}
 .inst button{padding:0 12px}
+.tabs.inst{display:grid;grid-template-columns:repeat(6,auto)}
+@media(max-width:600px){.tabs.inst{grid-template-columns:repeat(3,minmax(0,1fr));border-radius:24px;width:100%}}
 .mq{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 10px;margin-top:18px}
 .mq button{flex:none;scroll-snap-align:start;min-height:44px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg2);color:var(--ink);font:600 15px 'IBM Plex Sans KR',sans-serif;display:flex;align-items:center;gap:8px;cursor:pointer}
 .mq button i{width:14px;height:14px;border-radius:50%;background:var(--c)}
@@ -168,13 +180,14 @@ input[type=range]{accent-color:var(--red);width:160px;height:44px}
 <body>
 <div class="wrap">
   <header>
-    <h1>보이스 드럼<small>드럼·피아노·기타 연주, 목소리 따라하기·음높이 대결</small></h1>
+    <h1>보이스 드럼<small>악기 연주와 목소리 대결: 따라하기·음높이·리버스</small></h1>
     <div class="tabs inst" id="instTabs" role="tablist" aria-label="악기">
       <button role="tab" data-inst="drum" aria-selected="true">드럼</button>
       <button role="tab" data-inst="piano" aria-selected="false">피아노</button>
       <button role="tab" data-inst="guitar" aria-selected="false">기타</button>
       <button role="tab" data-inst="mimic" aria-selected="false">따라하기</button>
       <button role="tab" data-inst="pitch" aria-selected="false">음높이</button>
+      <button role="tab" data-inst="rev" aria-selected="false">리버스</button>
     </div>
   </header>
   <div class="install" id="install" hidden>
@@ -384,6 +397,61 @@ input[type=range]{accent-color:var(--red);width:160px;height:44px}
       <div class="row" style="margin-top:12px"><button class="btn ghost" id="ptAdd">+ 사람 추가</button></div>
       <p class="lbl">기록</p>
       <ol class="hist" id="ptHist"></ol>
+    </section>
+  </div>
+  <div id="i-rev" hidden>
+    <div class="tape" id="rvTape">
+      <b class="tlabel" id="rvLabel">빈 테이프</b>
+      <div class="reels" aria-hidden="true"><i></i><i></i></div>
+      <div class="wavebox"><canvas id="rvWave"></canvas></div>
+    </div>
+    <section class="panel maker" id="rvMake">
+      <h2 id="rvMkTitle">거꾸로 문제를 내 주세요</h2>
+      <p>다른 사람이 못 듣게 조용히, 짧은 말(단어나 짧은 문장)을 녹음하세요. 소리가 거꾸로 뒤집혀서 문제로 나가요. 최대 4초.</p>
+      <div class="mkgrid">
+        <label class="fld">출제자 <select id="rvBy"></select></label>
+        <label class="fld">정답 (선택, 끝나고 공개) <input id="rvAns" maxlength="20" placeholder="예: 사과 주스" autocomplete="off"></label>
+      </div>
+      <button class="btn big" id="rvMkRec">녹음 시작</button>
+      <div class="meter"><i id="rvMkLvl"></i></div>
+      <div class="row"><button class="btn ghost" id="rvMkHear">거꾸로 다시 듣기</button><label class="btn ghost">파일로 불러오기<input class="sr" type="file" id="rvMkFile" accept="audio/*" capture></label></div>
+      <p class="msg" id="rvMkMsg" aria-live="polite"></p>
+      <div class="row" style="margin-top:14px"><button class="btn" id="rvGo">이 소리로 문제 내기</button></div>
+    </section>
+    <section class="panel" id="rvPlay" hidden>
+      <div class="turnhd"><span>지금 차례</span><b id="rvWhoT"></b><span id="rvInfo"></span></div>
+      <p>거꾸로 된 소리를 듣고 그대로 흉내 내세요. 앱이 내 녹음을 다시 뒤집으면 원래 말이 들릴까요?</p>
+      <div class="row" style="margin-bottom:12px"><button class="btn" id="rvHearRev">거꾸로 소리 듣기</button><label class="btn ghost">파일로 불러오기<input class="sr" type="file" id="rvFile" accept="audio/*" capture></label></div>
+      <button class="btn big" id="rvRec">흉내 내기 녹음</button>
+      <div class="meter"><i id="rvLvl"></i></div>
+      <p class="msg" id="rvMsg" aria-live="polite"></p>
+      <div id="rvRes" hidden>
+        <div class="pct" id="rvPct"></div>
+        <p class="verdict" id="rvVerdict"></p>
+        <div class="row" style="justify-content:center;margin-bottom:12px"><button class="btn" id="rvHearFlip">뒤집은 내 소리 듣기</button><button class="btn ghost" id="rvHearRaw">내 녹음 그대로</button></div>
+        <label class="fld" id="rvGuessF">원래 무슨 말 같아요? (맞히면 +20점) <input id="rvGuess" maxlength="20" autocomplete="off" placeholder="추측해서 적어 보세요"></label>
+        <div class="row"><button class="btn ghost" id="rvRetry">다시 하기</button><button class="btn" id="rvNext"></button></div>
+      </div>
+    </section>
+    <section class="panel" id="rvEnd" hidden>
+      <h2>정답 공개</h2>
+      <p class="answer" id="rvAnswer"></p>
+      <div class="row" style="justify-content:center;margin-bottom:14px"><button class="btn" id="rvHearOrig">원래 소리 듣기</button><button class="btn ghost" id="rvHearRev2">거꾸로 소리</button></div>
+      <ol class="rank" id="rvRank"></ol>
+      <button class="btn" id="rvNextQ">다음 출제 →</button>
+    </section>
+    <section class="panel">
+      <h2>혼자 거꾸로 들어보기</h2>
+      <p>아무 말이나 녹음하면 바로 거꾸로 들려줘요.</p>
+      <div class="row"><button class="btn" id="rvSoloRec">녹음</button><button class="btn ghost" id="rvSoloPlay" disabled>다시 듣기</button></div>
+      <div class="meter"><i id="rvSoloLvl"></i></div>
+      <p class="msg" id="rvSoloMsg"></p>
+    </section>
+    <section class="panel">
+      <h2>참가자</h2>
+      <p>출제자는 한 판마다 바뀌어요. 점수 = 싱크로율 + 정답 맞히면 20점.</p>
+      <div id="rvPlayers"></div>
+      <div class="row" style="margin-top:12px"><button class="btn ghost" id="rvAdd">+ 사람 추가</button></div>
     </section>
   </div>
 </div>
@@ -618,7 +686,7 @@ document.querySelectorAll('#instTabs button').forEach(b=>b.onclick=()=>setInst(b
 function setInst(v){
   inst=v; ac();
   document.querySelectorAll('#instTabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.inst===v));
-  ['drum','piano','guitar','mimic','pitch'].forEach(x=>$('#i-'+x).hidden=x!==v);
+  ['drum','piano','guitar','mimic','pitch','rev'].forEach(x=>$('#i-'+x).hidden=x!==v);
   if(v!=='pitch'&&PT.singing)PT.stop=true;
   if(v!=='drum'){if(G.on)stopGame('');if(metro.on)toggleMetro();}
   allOff();
@@ -626,6 +694,7 @@ function setInst(v){
   if(v==='guitar')layStrings();
   if(v==='mimic')enterMimic();
   if(v==='pitch')enterPitch();
+  if(v==='rev')enterRev();
 }
 const freq=m=>440*Math.pow(2,(m-69)/12);
 function say(el,t,err){el.textContent=t;el.className='msg'+(err?' err':'');}
@@ -1157,6 +1226,99 @@ $('#ptPlayers').addEventListener('change',e=>{const i=e.target.dataset.p;if(i==n
 $('#ptPlayers').addEventListener('click',e=>{const i=e.target.dataset.x;if(i==null||M.players.length<2||PT.singing)return;M.players.splice(+i,1);M.totals.splice(+i,1);savePlayers();renderPlayers();ptNew();});
 $('#ptAdd').onclick=()=>{if(M.players.length>=6||PT.singing)return;M.players.push(`플레이어 ${M.players.length+1}`);M.totals.push(0);savePlayers();renderPlayers();ptNew();};
 function enterPitch(){if(PT.lv.length!==M.players.length)ptNew();else ptRender();}
+
+/* ===== 목소리 리버스 ===== */
+const RV={stage:'make',by:0,orig:null,origF:null,rev:null,ans:'',order:[],turn:0,res:[],guess:[],att:null,flip:null,totals:[],mk:null,solo:null,ready:false};
+const rvMsg=(t,err)=>say($('#rvMsg'),t,err), rvMk=(t,err)=>say($('#rvMkMsg'),t,err);
+const norm=t=>String(t||'').replace(/[\s.,!?~'"\-]/g,'').toLowerCase();
+function revBuf(b){const o=ctx.createBuffer(b.numberOfChannels,b.length,b.sampleRate);
+  for(let c=0;c<b.numberOfChannels;c++){const s=b.getChannelData(c),d=o.getChannelData(c),n=s.length;for(let i=0;i<n;i++)d[i]=s[n-1-i];}return o;}
+let spinT=0;
+function rvPlay(b){ac();if(!b||!ctx)return;const s=ctx.createBufferSource();s.buffer=b;s.connect(master);s.start();
+  const t=$('#rvTape');t.classList.add('spin');clearTimeout(spinT);spinT=setTimeout(()=>t.classList.remove('spin'),b.duration*1000);}
+function rvTape(buf,label){$('#rvLabel').textContent=label;RV.tape=buf;requestAnimationFrame(()=>drawWave($('#rvWave'),buf,'#f3ead8'));}
+const rvWho=()=>RV.order[RV.turn];
+function rvSync(){if(RV.totals.length!==M.players.length)RV.totals=M.players.map(()=>0);}
+function rvShow(st){RV.stage=st;$('#rvMake').hidden=st!=='make';$('#rvPlay').hidden=st!=='play';$('#rvEnd').hidden=st!=='end';rvRender();}
+function rvMaker(by){
+  rvSync();RV.mk=null;RV.by=((by%M.players.length)+M.players.length)%M.players.length;
+  $('#rvBy').innerHTML=M.players.map((p,i)=>`<option value="${i}"${i===RV.by?' selected':''}>${esc(p)}</option>`).join('');
+  $('#rvAns').value='';$('#rvGo').disabled=true;$('#rvMkHear').disabled=true;rvMk('');
+  $('#rvMkTitle').textContent=`${M.players[RV.by]}님, 거꾸로 문제를 내 주세요`;
+  rvTape(null,'빈 테이프');rvShow('make');
+}
+$('#rvBy').onchange=e=>{RV.by=+e.target.value;$('#rvMkTitle').textContent=`${M.players[RV.by]}님, 거꾸로 문제를 내 주세요`;};
+async function rvMkSet(ab){
+  try{const b=trim(await decode(ab));if(!b){rvMk('소리가 너무 작아요. 다시 녹음해 주세요.',true);return;}
+    RV.mk={b,rev:revBuf(b)};$('#rvGo').disabled=false;$('#rvMkHear').disabled=false;
+    rvMk(`녹음 완료 (${b.duration.toFixed(1)}초). 거꾸로 된 소리가 나와요. 괜찮으면 문제로 내세요.`);
+    rvTape(RV.mk.rev,'미리듣기 (거꾸로)');rvPlay(RV.mk.rev);
+  }catch(e){rvMk('이 소리 파일은 읽을 수 없어요.',true);}
+}
+$('#rvMkRec').onclick=()=>recordClip($('#rvMkRec'),$('#rvMkLvl'),rvMkSet,rvMk,4000);
+$('#rvMkFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;ac();rvMkSet(await f.arrayBuffer());};
+$('#rvMkHear').onclick=()=>RV.mk&&rvPlay(RV.mk.rev);
+$('#rvGo').onclick=()=>{
+  if(!RV.mk)return;const n=M.players.length;
+  RV.orig=RV.mk.b;RV.origF=feats(RV.orig);RV.rev=RV.mk.rev;RV.ans=$('#rvAns').value.trim();RV.mk=null;
+  RV.order=M.players.map((p,i)=>i).filter(i=>n<2||i!==RV.by);RV.turn=0;RV.res=[];RV.guess=[];RV.att=null;RV.flip=null;
+  rvTape(RV.rev,'문제 테이프 ◀◀ 거꾸로');rvShow('play');
+  rvMsg(n>1?`${M.players[rvWho()]}님 차례! 거꾸로 소리를 잘 듣고 똑같이 흉내 내세요.`:'거꾸로 소리를 듣고 흉내 내 보세요.');
+};
+$('#rvHearRev').onclick=()=>rvPlay(RV.rev);
+$('#rvRec').onclick=()=>{if(rec){rec.stop();return;}if(!RV.rev)return;
+  recordClip($('#rvRec'),$('#rvLvl'),rvAttempt,rvMsg,Math.min(10000,Math.round((RV.rev.duration*2+1.5)*1000)));};
+$('#rvFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;ac();rvAttempt(await f.arrayBuffer());};
+async function rvAttempt(ab){
+  try{const b=trim(await decode(ab));if(!b){rvMsg('소리가 거의 안 들렸어요. 조금 더 크게 해 볼까요?',true);return;}
+    rvMsg('뒤집는 중…');await sleep(30);
+    const flip=revBuf(b),r=compare(RV.origF,feats(flip));
+    RV.att=b;RV.flip=flip;RV.res[rvWho()]=r.pct;rvMsg('내 녹음을 다시 뒤집어서 들려줄게요!');rvRender();
+    setTimeout(()=>rvPlay(flip),250);
+  }catch(e){rvMsg('녹음을 읽지 못했어요. 다시 해 주세요.',true);}
+}
+$('#rvHearFlip').onclick=()=>rvPlay(RV.flip);$('#rvHearRaw').onclick=()=>rvPlay(RV.att);
+$('#rvRetry').onclick=()=>{RV.att=null;RV.flip=null;RV.res[rvWho()]=null;rvMsg('');rvRender();};
+$('#rvNext').onclick=()=>{
+  const w=rvWho();if(RV.res[w]==null)return;RV.guess[w]=$('#rvGuess').value.trim();$('#rvGuess').value='';RV.att=null;RV.flip=null;
+  if(RV.turn<RV.order.length-1){RV.turn++;rvMsg(`${M.players[rvWho()]}님 차례예요.`);rvRender();return;}
+  RV.order.forEach(i=>{const ok=RV.ans&&norm(RV.guess[i])&&norm(RV.guess[i])===norm(RV.ans);RV.totals[i]+=(RV.res[i]||0)+(ok?20:0);});
+  rvTape(RV.orig,'정답 테이프 ▶ 원래 소리');rvShow('end');rvPlay(RV.orig);
+};
+$('#rvHearOrig').onclick=()=>{rvTape(RV.orig,'정답 테이프 ▶ 원래 소리');rvPlay(RV.orig);};
+$('#rvHearRev2').onclick=()=>{rvTape(RV.rev,'문제 테이프 ◀◀ 거꾸로');rvPlay(RV.rev);};
+$('#rvNextQ').onclick=()=>rvMaker(RV.by+1);
+function rvRender(){
+  const n=M.players.length;rvSync();
+  if(RV.stage==='play'){
+    $('#rvWhoT').textContent=M.players[rvWho()];
+    $('#rvInfo').textContent=`${RV.turn+1} / ${RV.order.length}번째`+(n>1?` · 출제 ${M.players[RV.by]}`:'');
+    $('#rvRes').hidden=!RV.att;
+    if(RV.att){const p=RV.res[rvWho()];$('#rvPct').textContent=p+'%';
+      $('#rvVerdict').textContent=p>=80?'원래 말이 그대로 들려요!':p>=60?'꽤 비슷하게 들려요':p>=40?'뭔가 들릴 듯 말 듯…':'외계어가 됐어요';}
+    $('#rvGuessF').hidden=n<2;
+    $('#rvNext').textContent=RV.turn<RV.order.length-1?`다음 사람: ${M.players[RV.order[RV.turn+1]]} →`:'정답 공개 →';
+  }
+  if(RV.stage==='end'){
+    $('#rvAnswer').textContent=RV.ans?`"${RV.ans}"`:'(정답을 적지 않았어요)';
+    const rows=RV.order.map(i=>{const ok=!!(RV.ans&&norm(RV.guess[i])&&norm(RV.guess[i])===norm(RV.ans));return {i,p:RV.res[i]||0,g:RV.guess[i]||'',ok,s:(RV.res[i]||0)+(ok?20:0)};}).sort((a,b)=>b.s-a.s);
+    $('#rvRank').innerHTML=rows.map((r,k)=>`<li class="${k===0?'first':''}"><span><b>${k+1}위</b> ${esc(M.players[r.i])}${n>1?`<small>${r.g?'추측: '+esc(r.g):'추측 없음'}${r.ok?' · 정답! +20':''}</small>`:''}</span><b>${r.p}%</b></li>`).join('');
+    $('#rvNextQ').textContent=n>1?`다음 출제: ${M.players[(RV.by+1)%n]} →`:'새 문제 내기 →';
+  }
+  $('#rvPlayers').innerHTML=M.players.map((p,i)=>`<div class="pl${RV.stage==='play'&&i===rvWho()?' now':''}"><span class="no">${i+1}</span><input value="${esc(p)}" data-p="${i}" maxlength="12" aria-label="${i+1}번 이름"><span class="sc">${RV.stage!=='make'&&i===RV.by&&n>1?'출제':RV.res[i]!=null&&RV.stage!=='make'?RV.res[i]+'%':'–'}<small>누적 ${RV.totals[i]||0}</small></span><button class="btn ghost x" data-x="${i}" aria-label="${esc(p)} 빼기"${n<2?' disabled':''}>빼기</button></div>`).join('');
+  $('#rvAdd').disabled=n>=6;
+}
+function rvPlayersChanged(){savePlayers();renderPlayers();RV.totals=M.players.map((p,i)=>RV.totals[i]||0);rvMaker(Math.min(RV.by,M.players.length-1));}
+$('#rvPlayers').addEventListener('change',e=>{const i=e.target.dataset.p;if(i==null)return;M.players[+i]=e.target.value.trim()||`플레이어 ${+i+1}`;savePlayers();renderPlayers();
+  if(RV.stage==='make')$('#rvBy').innerHTML=M.players.map((p,k)=>`<option value="${k}"${k===RV.by?' selected':''}>${esc(p)}</option>`).join('');rvRender();});
+$('#rvPlayers').addEventListener('click',e=>{const i=e.target.dataset.x;if(i==null||M.players.length<2)return;M.players.splice(+i,1);M.totals.splice(+i,1);RV.totals.splice(+i,1);rvPlayersChanged();});
+$('#rvAdd').onclick=()=>{if(M.players.length>=6)return;M.players.push(`플레이어 ${M.players.length+1}`);M.totals.push(0);RV.totals.push(0);rvPlayersChanged();};
+async function rvSoloSet(ab){try{const b=trim(await decode(ab));if(!b){say($('#rvSoloMsg'),'소리가 너무 작아요.',true);return;}
+  RV.solo=revBuf(b);$('#rvSoloPlay').disabled=false;say($('#rvSoloMsg'),`거꾸로 재생 중 (${b.duration.toFixed(1)}초)`);rvTape(RV.solo,'혼자 놀기 ◀◀ 거꾸로');rvPlay(RV.solo);}catch(e){say($('#rvSoloMsg'),'녹음을 읽지 못했어요.',true);}}
+$('#rvSoloRec').onclick=()=>recordClip($('#rvSoloRec'),$('#rvSoloLvl'),rvSoloSet,(t,err)=>say($('#rvSoloMsg'),t,err),4000);
+$('#rvSoloPlay').onclick=()=>{if(RV.solo){rvTape(RV.solo,'혼자 놀기 ◀◀ 거꾸로');rvPlay(RV.solo);}};
+new ResizeObserver(()=>{if(inst==='rev')drawWave($('#rvWave'),RV.tape,'#f3ead8');}).observe($('#rvTape'));
+function enterRev(){init();if(!RV.ready){RV.ready=true;rvMaker(0);}else{if(RV.order.some(i=>i>=M.players.length))rvMaker(0);else rvRender();drawWave($('#rvWave'),RV.tape,'#f3ead8');}}
 
 /* 웹앱 설치 */
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
